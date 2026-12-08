@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "🗨️ Dyskusje i pytania / Discussions & questions"
+    url: https://github.com/jkusa87-art/PDF-Reader-by-Paker/discussions
+    about: "Pytania o program, porady, rozmowa z innymi użytkownikami. / Questions and chat with other users."
+  - name: "📦 Inne programy z rodziny Paker / Other Paker programs"
+    url: https://github.com/jkusa87-art
+    about: "Paker (archiwizator ZIP/RAR/7z), Print to PDF by Paker."

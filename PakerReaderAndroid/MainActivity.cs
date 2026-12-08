@@ -103,7 +103,10 @@ public class MainActivity : Activity
         {
             switch ((string?)m["cmd"])
             {
-                case "ready": OnReady(); break;
+                case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
+                case "checkUpdate": _ = Updater.CheckAsync(this, Send, manual: true); break;
+                case "updateInstall": _ = Updater.InstallAsync(this, Send); break;
+                case "updateCancel": Updater.Cancel(); break;
                 case "blobChunk": AddChunk((string)m["id"]!, (string?)m["data"] ?? ""); break;
                 case "open": OpenPicker(); break;
                 case "openRecent": OpenUri(Uri.Parse((string)m["path"]!)!, null); break;
@@ -119,7 +122,7 @@ public class MainActivity : Activity
         catch (Exception ex) { Error(ex.Message); }
     }
 
-    private void OnReady()
+    private void OnReady(bool autoUpdate)
     {
         _ready = true;
         Send(new JsonObject
@@ -130,9 +133,10 @@ public class MainActivity : Activity
             ["merge"] = false,
             ["canSetDefault"] = false,
             ["recent"] = RecentJson(),
+            ["repo"] = Updater.Repo,
         });
         if (_pendingIntent != null) { HandleIntent(_pendingIntent); _pendingIntent = null; }
-        _ = Updater.CheckAsync(this, Send);
+        if (autoUpdate) _ = Updater.CheckAsync(this, Send, manual: false);
     }
 
     private void HandleIntent(Intent intent)
@@ -434,47 +438,149 @@ internal static class Recent
     }
 }
 
-/// <summary>Sprawdza na GitHubie nową wersję (raz na dobę) – tylko dla wersji z GitHuba.</summary>
+/// <summary>Aktualizacje z GitHub Releases (plik PDFReader-Android.apk). Wersja ze Sklepu Play aktualizuje się przez Sklep.</summary>
 internal static class Updater
 {
-    public static async Task CheckAsync(Context c, Action<JsonObject> notify)
+    private sealed record Release(Version Version, string Notes, string PageUrl, string? ApkUrl, long Size, string? Sha256);
+    private static Release? _latest;
+    private static CancellationTokenSource? _cts;
+
+    public static string Repo { get; } =
+        typeof(Updater).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .OfType<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "UpdateRepo")?.Value
+        ?? "jkusa87-art/PDF-Reader-by-Paker";
+
+    public static string Current(Context c)
+    {
+        try { return c.PackageManager?.GetPackageInfo(c.PackageName!, 0)?.VersionName ?? "0.0.0"; } catch { return "0.0.0"; }
+    }
+
+    private static Version Parse(string s) =>
+        Version.TryParse(s.Trim().TrimStart('v', 'V').Split('-', '+')[0], out var v) ? new Version(v.Major, v.Minor, Math.Max(0, v.Build)) : new Version(0, 0, 0);
+
+    public static bool FromPlayStore(Context c)
     {
         try
         {
-            var prefs = c.GetSharedPreferences("update", FileCreationMode.Private)!;
-            long last = prefs.GetLong("last", 0);
-            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            if (now - last < 86400) return;
-            prefs.Edit()!.PutLong("last", now)!.Apply();
-            // wersja ze Sklepu Play aktualizuje się przez Sklep
-            string? installer = null;
-            try
-            {
-                installer = Build.VERSION.SdkInt >= BuildVersionCodes.R
-                    ? c.PackageManager!.GetInstallSourceInfo(c.PackageName!).InstallingPackageName
+            string? installer = Build.VERSION.SdkInt >= BuildVersionCodes.R
+                ? c.PackageManager!.GetInstallSourceInfo(c.PackageName!).InstallingPackageName
 #pragma warning disable CA1422
-                    : c.PackageManager!.GetInstallerPackageName(c.PackageName!);
+                : c.PackageManager!.GetInstallerPackageName(c.PackageName!);
 #pragma warning restore CA1422
-            }
-            catch { }
-            if (installer == "com.android.vending") return;
-
-            string repo = typeof(Updater).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
-                .OfType<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "UpdateRepo")?.Value
-                ?? "jkusa87-art/PDF-Reader-by-Paker";
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PakerReader-Android");
-            var json = JsonNode.Parse(await http.GetStringAsync($"https://api.github.com/repos/{repo}/releases/latest"));
-            string tag = ((string?)json?["tag_name"] ?? "").TrimStart('v');
-            string cur = c.PackageManager?.GetPackageInfo(c.PackageName!, 0)?.VersionName ?? "0";
-            if (Version.TryParse(tag, out var latest) && Version.TryParse(cur, out var mine) && latest > mine)
-                notify(new JsonObject
-                {
-                    ["event"] = "update",
-                    ["version"] = tag,
-                    ["url"] = $"https://github.com/{repo}/releases/latest/download/PDFReader-Android.apk",
-                });
+            return installer == "com.android.vending";
         }
-        catch { }
+        catch { return false; }
+    }
+
+    private static HttpClient Client(Context c, TimeSpan timeout)
+    {
+        var h = new HttpClient { Timeout = timeout };
+        h.DefaultRequestHeaders.UserAgent.ParseAdd("PakerReader-Android/" + Current(c));
+        return h;
+    }
+
+    private static async Task<Release?> GetLatest(Context c)
+    {
+        using var http = Client(c, TimeSpan.FromSeconds(20));
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        using var resp = await http.GetAsync($"https://api.github.com/repos/{Repo}/releases/latest");
+        if (!resp.IsSuccessStatusCode) return null;
+        var root = JsonNode.Parse(await resp.Content.ReadAsStringAsync())!;
+        string? url = null, sha = null; long size = 0;
+        var assets = root["assets"]?.AsArray() ?? new JsonArray();
+        var apk = assets.FirstOrDefault(a => (string?)a?["name"] == "PDFReader-Android.apk")
+                  ?? assets.FirstOrDefault(a => ((string?)a?["name"] ?? "").EndsWith(".apk"));
+        if (apk != null)
+        {
+            url = (string?)apk["browser_download_url"];
+            size = (long?)apk["size"] ?? 0;
+            string? d = (string?)apk["digest"];
+            if (d != null && d.StartsWith("sha256:")) sha = d[7..];
+        }
+        return new Release(Parse((string?)root["tag_name"] ?? ""), (string?)root["body"] ?? "",
+            (string?)root["html_url"] ?? $"https://github.com/{Repo}/releases/latest", url, size, sha);
+    }
+
+    public static async Task CheckAsync(Context c, Action<JsonObject> send, bool manual)
+    {
+        try
+        {
+            if (FromPlayStore(c)) { if (manual) send(new JsonObject { ["event"] = "upToDate", ["version"] = Current(c), ["store"] = true }); return; }
+            var prefs = c.GetSharedPreferences("update", FileCreationMode.Private)!;
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            if (!manual && now - prefs.GetLong("last", 0) < 20 * 3600) return;
+            var r = await GetLatest(c);
+            prefs.Edit()!.PutLong("last", now)!.Apply();
+            if (r == null) { if (manual) send(new JsonObject { ["event"] = "updateFailed" }); return; }
+            _latest = r;
+            if (r.Version <= Parse(Current(c)))
+            {
+                if (manual) send(new JsonObject { ["event"] = "upToDate", ["version"] = Current(c) });
+                return;
+            }
+            var notes = string.Join("\n", r.Notes.Replace("\r", "").Split('\n')
+                .Where(l => !l.StartsWith("|") && !l.StartsWith("## Szybkie") && !l.Contains("Assets"))).Trim();
+            send(new JsonObject
+            {
+                ["event"] = "update", ["version"] = r.Version.ToString(3), ["current"] = Current(c),
+                ["notes"] = notes.Length > 1200 ? notes[..1200] + "…" : notes,
+                ["url"] = r.PageUrl, ["canInstall"] = r.ApkUrl != null, ["manual"] = manual,
+            });
+        }
+        catch { if (manual) send(new JsonObject { ["event"] = "updateFailed" }); }
+    }
+
+    public static void Cancel() => _cts?.Cancel();
+
+    public static async Task InstallAsync(Activity a, Action<JsonObject> send)
+    {
+        var r = _latest;
+        if (r?.ApkUrl == null) return;
+        // Android 8+: użytkownik musi raz pozwolić aplikacji instalować aktualizacje
+        if (!a.PackageManager!.CanRequestPackageInstalls())
+        {
+            send(new JsonObject { ["event"] = "updateNeedsPermission" });
+            a.StartActivity(new Intent(Settings.ActionManageUnknownAppSources, Uri.Parse("package:" + a.PackageName)));
+            return;
+        }
+        _cts = new CancellationTokenSource();
+        try
+        {
+            var dir = new Java.IO.File(a.CacheDir, "update");
+            dir.Mkdirs();
+            var file = new Java.IO.File(dir, "PDFReader.apk");
+            await Task.Run(async () =>
+            {
+                using var http = Client(a, TimeSpan.FromMinutes(30));
+                using var resp = await http.GetAsync(r.ApkUrl, HttpCompletionOption.ResponseHeadersRead, _cts.Token);
+                resp.EnsureSuccessStatusCode();
+                long total = resp.Content.Headers.ContentLength ?? r.Size;
+                await using var src = await resp.Content.ReadAsStreamAsync(_cts.Token);
+                await using var dst = File.Create(file.AbsolutePath);
+                var buf = new byte[1 << 16];
+                long done = 0; int n, last = -1;
+                while ((n = await src.ReadAsync(buf, _cts.Token)) > 0)
+                {
+                    await dst.WriteAsync(buf.AsMemory(0, n), _cts.Token);
+                    done += n;
+                    int pct = total > 0 ? (int)(done * 100 / total) : 0;
+                    if (pct != last) { last = pct; send(new JsonObject { ["event"] = "updateProgress", ["percent"] = pct }); }
+                }
+            });
+            if (r.Sha256 != null)
+            {
+                await using var fs = File.OpenRead(file.AbsolutePath);
+                if (!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fs)).Equals(r.Sha256, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("Suma kontrolna się nie zgadza – plik jest uszkodzony.");
+            }
+            send(new JsonObject { ["event"] = "updateHandedOff" });
+            var uri = FileProvider.GetUriForFile(a, a.PackageName + ".files", file);
+            var install = new Intent(Intent.ActionView);
+            install.SetDataAndType(uri, "application/vnd.android.package-archive");
+            install.AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask);
+            a.StartActivity(install);
+        }
+        catch (System.OperationCanceledException) { send(new JsonObject { ["event"] = "updateCancelled" }); }
+        catch (Exception ex) { send(new JsonObject { ["event"] = "updateError", ["message"] = ex.Message }); }
     }
 }
