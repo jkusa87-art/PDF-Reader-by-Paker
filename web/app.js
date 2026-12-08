@@ -16,7 +16,7 @@ const body = document.body;
 
 // ───────── ustawienia ─────────
 const settings = Object.assign(
-  { lang: "auto", theme: "auto", zoom: "auto", remember: true, night: false },
+  { lang: "auto", theme: "auto", zoom: "auto", remember: true, night: false, autoUpdate: true },
   (() => { try { return JSON.parse(localStorage.getItem("paker.reader.settings")) || {}; } catch { return {}; } })()
 );
 function saveSettings() {
@@ -34,6 +34,7 @@ $("findInput").placeholder = t("findPlaceholder");
 body.classList.toggle("night", !!settings.night);
 $("nightCheck").classList.toggle("on", !!settings.night);
 if (host.kind === "android") body.classList.add("android");
+if (host.connected) body.classList.add("has-host");
 
 // ───────── przeglądarka pdf.js ─────────
 const container = $("viewerContainer");
@@ -74,7 +75,22 @@ let pdfDoc = null;
 let loadingTask = null;
 let doc = { name: "", path: "", size: 0, data: null };
 let dirty = false;
-let hostInfo = { platform: host.kind, version: "", merge: false, recent: [], canSetDefault: false };
+let hostInfo = { platform: host.kind, version: "", merge: false, recent: [], canSetDefault: false, repo: "jkusa87-art/PDF-Reader-by-Paker" };
+
+function openLink(url) {
+  if (host.connected) host.send({ cmd: "link", url });
+  else window.open(url, "_blank", "noopener");
+}
+const repoUrl = () => "https://github.com/" + hostInfo.repo;
+function go(what) {
+  if (what === "github") openLink(repoUrl());
+  else if (what === "feedback") openLink(repoUrl() + "/issues/new/choose");
+  else if (what === "checkUpdate") checkUpdate();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-go]");
+  if (b) { e.preventDefault(); go(b.dataset.go); }
+});
 
 function setDirty(v) {
   if (dirty === v) return;
@@ -356,7 +372,7 @@ async function merge() {
   if (!pdfDoc) return;
   if (!hostInfo.merge) {
     const r = await confirmBox(t("merge"), t("mergeMissing"), [{ value: "no", label: t("no") }, { value: "yes", label: t("yes"), primary: true }]);
-    if (r === "yes") host.send({ cmd: "link", url: "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/latest" });
+    if (r === "yes") openLink("https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/latest");
     return;
   }
   if (dirty || !doc.path) {
@@ -780,6 +796,7 @@ $("moreMenu").addEventListener("click", async e => {
     case "props": showProperties(); break;
     case "close": closeDocument(); break;
     case "settings": showSettings(); break;
+    case "github": case "feedback": case "checkUpdate": go(act); break;
     case "about":
       $("aboutVersion").textContent = hostInfo.version ? t("version", { v: hostInfo.version }) : "";
       $("dlgAbout").showModal();
@@ -817,12 +834,14 @@ function showSettings() {
   $("setTheme").value = settings.theme;
   $("setZoom").value = settings.zoom;
   $("setRemember").checked = settings.remember;
+  $("setAutoUpdate").checked = settings.autoUpdate;
   $("setDefaultBtn").hidden = !hostInfo.canSetDefault;
   $("dlgSettings").showModal();
 }
 $("setTheme").onchange = e => { settings.theme = e.target.value; saveSettings(); applyTheme(); };
 $("setZoom").onchange = e => { settings.zoom = e.target.value; saveSettings(); };
 $("setRemember").onchange = e => { settings.remember = e.target.checked; saveSettings(); };
+$("setAutoUpdate").onchange = e => { settings.autoUpdate = e.target.checked; saveSettings(); };
 $("setLang").onchange = e => {
   settings.lang = e.target.value; saveSettings();
   setLang(detectLang(settings.lang));
@@ -877,12 +896,56 @@ host.on("info", m => {
   $("btnDefault").hidden = !m.canSetDefault;
   if (m.recent) { hostInfo.recent = m.recent; renderRecent(); }
 });
-host.on("update", async m => {
-  const r = await confirmBox(t("updateTitle"), t("updateText", { v: m.version }), [
-    { value: "no", label: t("later") }, { value: "yes", label: t("download"), primary: true },
-  ]);
-  if (r === "yes") host.send({ cmd: "link", url: m.url });
+// ───────── aktualizacje ─────────
+let updState = null;
+function checkUpdate() {
+  toast(t("updChecking"), 2000);
+  host.send({ cmd: "checkUpdate" });
+}
+host.on("upToDate", m => toast(m.store ? t("upToDateStore") : t("upToDate", { v: m.version }), 4000));
+host.on("updateFailed", () => toast(t("updFailed"), 5000));
+host.on("update", m => {
+  if (!m.manual && localStorage.getItem("paker.skipVersion") === m.version) return;
+  updState = m;
+  const dlg = $("dlgUpdate");
+  $("updTitle").textContent = t("updateTitle", { v: m.version });
+  $("updText").textContent = t("updateText", { c: m.current || hostInfo.version });
+  $("updNotes").textContent = m.notes || "";
+  $("updProgress").hidden = true;
+  $("updSkip").hidden = !!m.manual;
+  $("updLater").hidden = false;
+  $("updLater").textContent = t("later");
+  $("updGo").hidden = false;
+  $("updGo").textContent = m.canInstall ? t("updateNow") : t("download");
+  dlg.returnValue = "";
+  if (!dlg.open) dlg.showModal();
 });
+$("dlgUpdate").addEventListener("cancel", e => { if (!$("updProgress").hidden) e.preventDefault(); });
+$("updGo").addEventListener("click", async e => {
+  e.preventDefault();
+  const m = updState;
+  if (!m) return;
+  if (!m.canInstall) { openLink(m.url); $("dlgUpdate").close(); return; }
+  // na komputerze program zamknie się po pobraniu – najpierw zapytaj o niezapisane zmiany
+  if (host.kind !== "android" && !(await confirmDiscard())) return;
+  $("updProgress").hidden = false;
+  setUpdProgress(0);
+  $("updGo").hidden = true;
+  $("updSkip").hidden = true;
+  $("updLater").textContent = t("updCancel");
+  host.send({ cmd: "updateInstall" });
+});
+$("updLater").addEventListener("click", () => { if (!$("updProgress").hidden) host.send({ cmd: "updateCancel" }); });
+$("updSkip").addEventListener("click", () => { if (updState) localStorage.setItem("paker.skipVersion", updState.version); });
+function setUpdProgress(p) {
+  $("updProgress").querySelector("i").style.width = p + "%";
+  $("updProgress").querySelector("span").textContent = p >= 100 ? t("updInstalling") : t("updDownloading", { p });
+}
+host.on("updateProgress", m => setUpdProgress(m.percent));
+host.on("updateError", m => { $("dlgUpdate").close(); toast(t("updError", { e: m.message }), 6000); });
+host.on("updateCancelled", () => { $("dlgUpdate").close(); });
+host.on("updateHandedOff", () => { $("dlgUpdate").close(); toast(t("updHanded"), 6000); });
+host.on("updateNeedsPermission", () => { $("dlgUpdate").close(); toast(t("updPermission"), 8000); });
 host.on("recent", m => { hostInfo.recent = m.recent || []; renderRecent(); });
 host.on("load", async m => {
   if (m.data) return openData(m);
@@ -928,7 +991,7 @@ if (!host.connected) {
 window.addEventListener("beforeunload", e => { if (dirty && !host.connected) { e.preventDefault(); e.returnValue = ""; } });
 
 updateTitle();
-host.send({ cmd: "ready" });
+host.send({ cmd: "ready", autoUpdate: settings.autoUpdate });
 
 // do testów automatycznych
 window.__reader = { pdfViewer, eventBus, get pdfDoc() { return pdfDoc; }, openData, save, selectTool, insertImage, get dirty() { return dirty; } };

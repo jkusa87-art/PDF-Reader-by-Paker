@@ -357,3 +357,14 @@ dialog .chk { margin-top: 12px; font-size: 13px; }
   #printContainer > div:last-child { page-break-after: auto; break-after: auto; }
   #printContainer img { max-width: 100%; max-height: 100vh; display: block; }
 }
+
+/* aktualizacje i linki */
+body:not(.has-host) .needs-host { display: none !important; }
+.links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+.links button.link { margin-top: 4px; font-size: 13px; }
+#updNotes { white-space: pre-wrap; font-size: 13px; max-height: 220px; overflow: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+#updNotes:empty { display: none; }
+#updProgress { margin-top: 14px; }
+#updProgress .bar { height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin-bottom: 6px; }
+#updProgress .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.buttons .link-btn { margin-right: auto; border: 0 !important; background: none !important; color: var(--muted); padding: 0 6px !important; }
