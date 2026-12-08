@@ -6,6 +6,15 @@
 Part of the <a href="https://github.com/jkusa87-art/Paker">Paker</a> family of programs.<br>
 <a href="README.md">Wersja polska</a></p>
 
+<p align="center">
+  <img src="docs/screenshots/formularz-podpis.png" width="74%" alt="Filling in a form, highlighting and signing">
+  <img src="docs/screenshots/telefon.png" width="22%" alt="Android version">
+</p>
+<p align="center">
+  <img src="docs/screenshots/ciemny-szukanie.png" width="49%" alt="Dark theme and search">
+  <img src="docs/screenshots/podpis-okno.png" width="49%" alt="Handwritten signature">
+</p>
+
 ## Download the latest version
 
 | | Platform | File |

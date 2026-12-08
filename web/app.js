@@ -225,6 +225,7 @@ async function closeDocument(silent = false) {
   doc = { name: "", path: "", size: 0, data: null };
   body.classList.add("no-doc");
   $("findbar").hidden = true;
+  body.classList.remove("finding", "tool-opts");
   $("toolOptions").hidden = true;
   setDirty(false);
   updateTitle();
@@ -586,6 +587,7 @@ function sideTab(thumbs) {
 // ───────── szukanie ─────────
 function openFind() {
   $("findbar").hidden = false;
+  body.classList.add("finding");
   $("btnFind").classList.add("on");
   const sel = window.getSelection()?.toString().trim();
   if (sel && sel.length < 100) $("findInput").value = sel;
@@ -595,6 +597,7 @@ function openFind() {
 }
 function closeFind() {
   $("findbar").hidden = true;
+  body.classList.remove("finding");
   $("btnFind").classList.remove("on");
   eventBus.dispatch("findbarclose", { source: null });
   container.focus();
@@ -652,6 +655,7 @@ async function selectTool(name) {
 }
 function resetToolUI() {
   currentTool = "select";
+  body.classList.remove("tool-opts");
   for (const b of document.querySelectorAll("#tools .tool[data-tool]")) b.classList.toggle("active", b.dataset.tool === "select");
   container.classList.remove("hand");
   $("toolOptions").hidden = true;
@@ -660,6 +664,7 @@ function resetToolUI() {
 function showToolOptions(name) {
   const opt = TOOL_OPTS[name];
   const box = $("toolOptions");
+  body.classList.toggle("tool-opts", !!opt);
   if (!opt) { box.hidden = true; return; }
   box.hidden = false;
   const st = (toolState[name] ||= {});

@@ -6,6 +6,15 @@
 Z rodziny programów <a href="https://github.com/jkusa87-art/Paker">Paker</a>.<br>
 <a href="README.en.md">English version</a></p>
 
+<p align="center">
+  <img src="docs/screenshots/formularz-podpis.png" width="74%" alt="Wypełnianie formularza, zakreślanie i podpis">
+  <img src="docs/screenshots/telefon.png" width="22%" alt="Wersja na Androida">
+</p>
+<p align="center">
+  <img src="docs/screenshots/ciemny-szukanie.png" width="49%" alt="Ciemny motyw i wyszukiwanie">
+  <img src="docs/screenshots/podpis-okno.png" width="49%" alt="Podpis odręczny">
+</p>
+
 ## Pobierz najnowszą wersję
 
 | | Platforma | Plik |
