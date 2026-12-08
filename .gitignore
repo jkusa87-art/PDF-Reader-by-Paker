@@ -1,0 +1,11 @@
+bin/
+obj/
+publish/
+portable/
+dist-linux/
+installer/*.exe
+web/pdfjs/
+web/_*
+*.user
+.vs/
+global.json

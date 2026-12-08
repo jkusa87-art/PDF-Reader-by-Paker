@@ -1,0 +1,66 @@
+<p align="center"><img src="art/pakerreader-512.png" width="160" alt="PDF Reader by Paker"></p>
+
+<h1 align="center">PDF Reader by Paker</h1>
+
+<p align="center"><b>Darmowy czytnik PDF bez reklam – na komputer i telefon.</b><br>
+Z rodziny programów <a href="https://github.com/jkusa87-art/Paker">Paker</a>.<br>
+<a href="README.en.md">English version</a></p>
+
+## Pobierz najnowszą wersję
+
+| | Platforma | Plik |
+|---|---|---|
+| 💻 | **Windows** 10 / 11 | [PDFReader-Windows.exe](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Windows.exe) |
+| 📱 | **Android** 8 i nowszy | [PDFReader-Android.apk](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Android.apk) |
+| 🐧 | **Linux** (AppImage) | [PDFReader-Linux.AppImage](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Linux.AppImage) |
+
+Wersja przenośna, paczka `.deb` i `tar.gz` – na stronie [wydań](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest).
+
+## Dlaczego?
+
+W sklepach z aplikacjami jest mnóstwo „czytników PDF”, które zasypują reklamami, proszą o konto albo
+o płatną subskrypcję, żeby podpisać dokument. **PDF Reader by Paker** robi to samo za darmo:
+
+- **bez reklam**, bez konta, bez śledzenia, bez wysyłania plików do internetu,
+- **za darmo dla wszystkich** – także dla firm, szkół i urzędów,
+- ten sam wygląd i te same funkcje na Windows, Androidzie i Linuxie.
+
+## Co potrafi
+
+- 📖 szybkie otwieranie nawet dużych plików PDF, miniatury stron i spis treści
+- 🔍 wyszukiwanie tekstu (Ctrl+F), powiększanie (także dwoma palcami), obracanie, tryb nocny
+- 🖨️ drukowanie (z dopiskami i wypełnionymi polami)
+- 📝 **wypełnianie formularzy PDF** (druki urzędowe, wnioski) i zapis
+- 🖍️ zakreślacz, dopisywanie tekstu, rysowanie odręczne, wstawianie obrazów
+- ✍️ **podpis odręczny** – narysowany palcem/myszą albo wpisany; zapamiętane podpisy
+- 🔒 pliki chronione hasłem
+- 🧩 **Połącz z innymi PDF** – na Windows jednym kliknięciem przekazuje dokument do
+  [Print to PDF by Paker](https://github.com/jkusa87-art/Print-to-PDF-by-Paker)
+- 🌗 jasny i ciemny motyw, język polski i angielski
+- ⭐ może być domyślnym programem do PDF (dwuklik otwiera plik)
+
+## Skróty klawiaturowe
+
+| Skrót | Działanie |
+|---|---|
+| Ctrl+O | otwórz plik |
+| Ctrl+S / Ctrl+Shift+S | zapisz / zapisz jako |
+| Ctrl+P | drukuj |
+| Ctrl+F, F3 | szukaj / następne wystąpienie |
+| Ctrl + / Ctrl − / Ctrl 0 | powiększ / pomniejsz / automatycznie |
+| Ctrl+Z / Ctrl+Y | cofnij / ponów |
+| Ctrl+W | zamknij dokument |
+
+## Jak to jest zbudowane
+
+- `web/` – wspólny interfejs (HTML/JS) na silniku [pdf.js](https://github.com/mozilla/pdf.js) (Mozilla, Apache 2.0)
+- `PakerReader/` – program na Windows i Linuxa (.NET 8 + [Photino](https://github.com/tryphotino/photino.NET): WebView2 / WebKitGTK)
+- `PakerReaderAndroid/` – aplikacja na Androida (.NET 8 for Android + WebView)
+- `installer/` – instalator Windows (NSIS), `packaging/linux/` – AppImage, .deb, tar.gz
+
+Na Linuxie program korzysta z systemowej biblioteki WebKitGTK 4.1
+(`sudo apt install libwebkit2gtk-4.1-0` – paczka `.deb` instaluje ją sama).
+
+## Licencja
+
+[MIT](LICENSE.txt) – darmowy do każdego zastosowania. Komponenty zewnętrzne: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
