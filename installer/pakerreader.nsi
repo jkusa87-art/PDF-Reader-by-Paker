@@ -1,4 +1,4 @@
-; Instalator „PDF Reader by Paker” – NSIS 3, kodowanie UTF-8
+﻿; Instalator „PDF Reader by Paker” – NSIS 3, kodowanie UTF-8
 Unicode true
 ManifestDPIAware true
 !define APPNAME "PDF Reader by Paker"
