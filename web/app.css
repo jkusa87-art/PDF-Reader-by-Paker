@@ -360,6 +360,8 @@ dialog .chk { margin-top: 12px; font-size: 13px; }
 
 /* aktualizacje i linki */
 body:not(.has-host) .needs-host { display: none !important; }
+/* wersja z Microsoft Store – aktualizuje ją Sklep */
+body.store .needs-updater { display: none !important; }
 .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
 .links button.link { margin-top: 4px; font-size: 13px; }
 #updNotes { white-space: pre-wrap; font-size: 13px; max-height: 220px; overflow: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
