@@ -29,6 +29,6 @@
   <ItemGroup>
     <!-- wspólny interfejs (../web) kopiowany obok programu -->
     <Content Include="..\web\**\*" Exclude="..\web\_*" LinkBase="web" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="pakerreader.ico;pakerreader.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="pakerreader.ico;pakerreader.png;pdffile.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

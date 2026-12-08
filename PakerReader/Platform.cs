@@ -82,7 +82,8 @@ internal static class Platform
         {
             p.SetValue("", "PDF");
             p.SetValue("FriendlyTypeName", "Dokument PDF");
-            using (var ic = p.CreateSubKey("DefaultIcon")) ic.SetValue("", $"\"{exe}\",0");
+            string fileIcon = Path.Combine(AppContext.BaseDirectory, "pdffile.ico");
+            using (var ic = p.CreateSubKey("DefaultIcon")) ic.SetValue("", File.Exists(fileIcon) ? $"\"{fileIcon}\"" : $"\"{exe}\",0");
             using (var c = p.CreateSubKey(@"shell\open\command")) c.SetValue("", $"\"{exe}\" \"%1\"");
         }
         using (var e = cls.CreateSubKey(@".pdf\OpenWithProgids")) e.SetValue(prog, Array.Empty<byte>(), RegistryValueKind.None);

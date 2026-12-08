@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- ikona plików .pdf w Eksploratorze: dokument z dużym napisem PDF i niebieskim znaczkiem Pakera -->
+  <defs>
+    <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF2F8"/></linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0453A"/><stop offset="1" stop-color="#C62828"/></linearGradient>
+  </defs>
+  <path d="M50 10 H164 L216 62 V236 a10 10 0 0 1 -10 10 H50 a10 10 0 0 1 -10 -10 V20 a10 10 0 0 1 10 -10 Z" fill="url(#pg)" stroke="#2A2730" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M164 10 V52 a10 10 0 0 0 10 10 H216" fill="#D9E1EC" stroke="#2A2730" stroke-width="8" stroke-linejoin="round"/>
+  <g stroke="#A9B4C6" stroke-width="9" stroke-linecap="round">
+    <line x1="70" y1="46" x2="140" y2="46"/><line x1="70" y1="70" x2="140" y2="70"/>
+    <line x1="70" y1="196" x2="186" y2="196"/><line x1="70" y1="220" x2="160" y2="220"/>
+  </g>
+  <rect x="18" y="92" width="202" height="82" rx="14" fill="url(#red)" stroke="#2A2730" stroke-width="8"/>
+  <text x="119" y="157" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-weight="900" font-size="70" fill="#FFFFFF" letter-spacing="3">PDF</text>
+  <path d="M176 246 H206 a10 10 0 0 0 10 -10 V206 Z" fill="#2F7BF0"/>
+</svg>
