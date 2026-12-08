@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- PDF Reader by Paker – ikona programu: dokument PDF + maskotka Pakera -->
+  <defs>
+    <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF2F8"/></linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0453A"/><stop offset="1" stop-color="#C62828"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7C08F"/><stop offset="1" stop-color="#E49A62"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D8BFD"/><stop offset="1" stop-color="#1F5FBF"/></linearGradient>
+  </defs>
+  <!-- kartka -->
+  <path d="M46 12 H160 L214 66 V236 a10 10 0 0 1 -10 10 H46 a10 10 0 0 1 -10 -10 V22 a10 10 0 0 1 10 -10 Z" fill="url(#pg)" stroke="#2A2730" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M160 12 V56 a10 10 0 0 0 10 10 H214" fill="#D9E1EC" stroke="#2A2730" stroke-width="8" stroke-linejoin="round"/>
+  <!-- linie tekstu -->
+  <g stroke="#A9B4C6" stroke-width="9" stroke-linecap="round">
+    <line x1="64" y1="44" x2="134" y2="44"/>
+    <line x1="64" y1="68" x2="134" y2="68"/>
+  </g>
+  <!-- duża czerwona belka PDF -->
+  <rect x="14" y="82" width="186" height="80" rx="14" fill="url(#red)" stroke="#2A2730" stroke-width="8"/>
+  <text x="107" y="145" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-weight="900" font-size="66" fill="#FFFFFF" letter-spacing="2">PDF</text>
+  <g stroke="#A9B4C6" stroke-width="9" stroke-linecap="round">
+    <line x1="64" y1="190" x2="132" y2="190"/>
+    <line x1="64" y1="214" x2="122" y2="214"/>
+  </g>
+  <!-- maskotka Pakera w okularach (odznaka) -->
+  <g id="mascot" transform="translate(200 210) scale(0.78) translate(-190 -196)">
+    <circle cx="190" cy="196" r="56" fill="url(#blue)" stroke="#2A2730" stroke-width="8"/>
+    <g stroke="#2A2730" stroke-width="6" stroke-linejoin="round">
+      <rect x="160" y="160" width="60" height="66" rx="25" fill="url(#skin)"/>
+      <path d="M161 178 C160 160 175 153 190 153 C205 153 220 160 219 178 C208 170 172 170 161 178 Z" fill="#2A2730"/>
+    </g>
+    <g fill="#ffffff" fill-opacity=".3" stroke="#2A2730" stroke-width="4.5">
+      <circle cx="177" cy="195" r="10"/><circle cx="203" cy="195" r="10"/>
+    </g>
+    <path d="M187 194 Q190 190 193 194" fill="none" stroke="#2A2730" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="177" cy="195" r="3.6" fill="#2A2730"/><circle cx="203" cy="195" r="3.6" fill="#2A2730"/>
+    <path d="M178 209 Q190 220 202 209 Z" fill="#fff" stroke="#2A2730" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M168 183 L182 187 M212 183 L198 187" stroke="#2A2730" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

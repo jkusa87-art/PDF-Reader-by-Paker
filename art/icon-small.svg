@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- mała ikona (16–32 px): sam dokument z napisem PDF -->
+  <path d="M6 1.5 H20 L27 8.5 V29 a1.5 1.5 0 0 1 -1.5 1.5 H6 a1.5 1.5 0 0 1 -1.5 -1.5 V3 a1.5 1.5 0 0 1 1.5 -1.5 Z" fill="#FFFFFF" stroke="#2A2730" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M20 1.5 V7 a1.5 1.5 0 0 0 1.5 1.5 H27" fill="#D9E1EC" stroke="#2A2730" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="1" y="12" width="27" height="12" rx="2.2" fill="#D32F2F" stroke="#2A2730" stroke-width="1.4"/>
+  <text x="14.5" y="21.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="10" fill="#FFFFFF">PDF</text>
+  <rect x="21.5" y="26" width="7" height="4.5" rx="1" fill="#2F7BF0"/>
+</svg>

@@ -118,7 +118,7 @@ Section "Program" SecMain
   ; skojarzenie z plikami PDF (Otwórz za pomocą / Aplikacje domyślne)
   WriteRegStr HKLM "Software\Classes\${PROGID}" "" "$(T_TYPE)"
   WriteRegStr HKLM "Software\Classes\${PROGID}" "FriendlyTypeName" "$(T_TYPE)"
-  WriteRegStr HKLM "Software\Classes\${PROGID}\DefaultIcon" "" '"$INSTDIR\${EXE}",0'
+  WriteRegStr HKLM "Software\Classes\${PROGID}\DefaultIcon" "" '"$INSTDIR\pdffile.ico"'
   WriteRegStr HKLM "Software\Classes\${PROGID}\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
   WriteRegNone HKLM "Software\Classes\.pdf\OpenWithProgids" "${PROGID}"
   WriteRegStr HKLM "Software\Classes\Applications\${EXE}" "FriendlyAppName" "${APPNAME}"
