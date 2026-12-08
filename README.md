@@ -23,6 +23,8 @@ Z rodziny programów <a href="https://github.com/jkusa87-art/Paker">Paker</a>.<b
 | 📱 | **Android** 8 i nowszy | [PDFReader-Android.apk](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Android.apk) |
 | 🐧 | **Linux** (AppImage) | [PDFReader-Linux.AppImage](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Linux.AppImage) |
 
+Windows także w [Microsoft Store](https://apps.microsoft.com/detail/9P5SSN0FFCNV) (automatyczne aktualizacje przez Sklep).
+
 Wersja przenośna, paczka `.deb` i `tar.gz` – na stronie [wydań](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest).
 
 ## Dlaczego?
