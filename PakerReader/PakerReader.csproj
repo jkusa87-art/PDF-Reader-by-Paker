@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PDF Reader by Paker – wersja na komputer (Windows: WebView2, Linux: WebKitGTK) -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PakerReader</RootNamespace>
+    <AssemblyName>PakerReader</AssemblyName>
+    <Version>0.9.0</Version>
+    <Product>PDF Reader by Paker</Product>
+    <Company>Paker</Company>
+    <Description>PDF Reader by Paker – darmowy czytnik PDF bez reklam</Description>
+    <Copyright>Licencja MIT</Copyright>
+    <ApplicationIcon>pakerreader.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SelfContained>true</SelfContained>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>pl;en</SatelliteResourceLanguages>
+    <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/PDF-Reader-by-Paker</UpdateRepo>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="UpdateRepo" Value="$(UpdateRepo)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Photino.NET" Version="4.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- wspólny interfejs (../web) kopiowany obok programu -->
+    <Content Include="..\web\**\*" Exclude="..\web\_*" LinkBase="web" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="pakerreader.ico;pakerreader.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

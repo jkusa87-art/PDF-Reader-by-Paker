@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=PDF Reader by Paker
+GenericName=PDF Reader
+GenericName[pl]=Czytnik PDF
+Comment=Free PDF reader without ads – read, search, print, fill in forms, sign
+Comment[pl]=Darmowy czytnik PDF bez reklam – czytanie, wyszukiwanie, druk, formularze, podpis
+Exec=pakerreader %f
+Icon=io.github.jkusa87art.PakerReader
+Terminal=false
+Categories=Office;Viewer;Graphics;
+MimeType=application/pdf;
+Keywords=PDF;reader;viewer;czytnik;Paker;
+StartupWMClass=PakerReader
