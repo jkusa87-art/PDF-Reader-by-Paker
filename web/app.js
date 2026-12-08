@@ -897,6 +897,7 @@ window.addEventListener("keydown", e => {
 // ───────── program-gospodarz ─────────
 host.on("info", m => {
   hostInfo = { ...hostInfo, ...m };
+  body.classList.toggle("store", !!m.store);
   body.classList.toggle("merge", !!m.merge || m.platform === "windows");
   $("btnDefault").hidden = !m.canSetDefault;
   if (m.recent) { hostInfo.recent = m.recent; renderRecent(); }
