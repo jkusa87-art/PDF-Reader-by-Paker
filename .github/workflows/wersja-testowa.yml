@@ -1,0 +1,141 @@
+# Buduje PDF Reader by Paker do przetestowania PRZED publikacją wydania – nic nie publikuje.
+# Uruchamia się po wypchnięciu gałęzi o nazwie test-* (np. test-0.9.0) albo ręcznie (zakładka Actions).
+# Gotowe pliki są w „Artifacts” na stronie przebiegu.
+name: Wersja testowa
+
+on:
+  push:
+    branches: ['test-*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Numer wersji (np. 0.9.0)'
+        default: '0.9.0'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Numer wersji
+        shell: bash
+        run: |
+          V="${{ inputs.version }}"
+          if [ -z "$V" ]; then V="${GITHUB_REF_NAME#test-}"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Silnik pdf.js
+        shell: bash
+        run: bash scripts/fetch-pdfjs.sh
+
+      - name: Budowanie programu
+        run: dotnet publish PakerReader/PakerReader.csproj -c Release -r win-x64 -o publish -p:PublishReadyToRun=true -p:Version=${{ env.VERSION }} -p:UpdateRepo=${{ github.repository }}
+
+      - name: Instalator (NSIS)
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\pakerreader.nsi
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Wersja przenośna (ZIP)
+        run: |
+          New-Item -ItemType Directory -Force dist\PDFReader | Out-Null
+          Copy-Item -Recurse publish\* dist\PDFReader\
+          Get-ChildItem dist\PDFReader -Filter *.pdb -Recurse | Remove-Item
+          Copy-Item LICENSE.txt, THIRD-PARTY-NOTICES.txt dist\PDFReader\
+          Compress-Archive -Path dist\PDFReader -DestinationPath PDFReader-${{ env.VERSION }}-przenosny.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PDFReader-Windows-test-${{ env.VERSION }}
+          path: |
+            installer/PakerReader-Setup-${{ env.VERSION }}.exe
+            PDFReader-${{ env.VERSION }}-przenosny.zip
+          retention-days: 14
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Numer wersji
+        run: |
+          V="${{ inputs.version }}"
+          if [ -z "$V" ]; then V="${GITHUB_REF_NAME#test-}"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Silnik pdf.js
+        run: bash scripts/fetch-pdfjs.sh
+
+      - name: Budowanie APK
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PAKER_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          SDK8=$(dotnet --list-sdks | grep '^8\.' | tail -1 | cut -d' ' -f1)
+          dotnet new globaljson --sdk-version "$SDK8" --force
+          dotnet workload install android
+          IFS=. read -r MA MI PA <<< "$VERSION"
+          CODE=$((MA*10000 + MI*100 + ${PA:-0}))
+          SIGN=""
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
+            SIGN="-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/paker.keystore -p:AndroidSigningKeyAlias=paker -p:AndroidSigningKeyPass=env:PAKER_KS_PASS -p:AndroidSigningStorePass=env:PAKER_KS_PASS"
+          else
+            echo "::warning::Brak sekretu ANDROID_KEYSTORE_BASE64 – APK podpisany kluczem testowym (do sprawdzenia, nie do wydania)"
+          fi
+          dotnet publish PakerReaderAndroid/PakerReaderAndroid.csproj -c Release -o apk \
+            -p:ApplicationDisplayVersion="$VERSION" -p:ApplicationVersion="$CODE" -p:UpdateRepo=${{ github.repository }} $SIGN
+          cp apk/*-Signed.apk "PDFReader-$VERSION-test.apk"
+          rm -f "$RUNNER_TEMP/paker.keystore"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PDFReader-Android-test-${{ env.VERSION }}
+          path: PDFReader-*-test.apk
+          retention-days: 14
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Numer wersji
+        run: |
+          V="${{ inputs.version }}"
+          if [ -z "$V" ]; then V="${GITHUB_REF_NAME#test-}"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Silnik pdf.js
+        run: bash scripts/fetch-pdfjs.sh
+
+      - name: Paczki tar.gz, .deb, AppImage
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libfuse2
+          bash packaging/linux/build-linux.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PDFReader-Linux-test-${{ env.VERSION }}
+          path: |
+            dist-linux/*.deb
+            dist-linux/*.AppImage
+            dist-linux/*.tar.gz
+          retention-days: 14

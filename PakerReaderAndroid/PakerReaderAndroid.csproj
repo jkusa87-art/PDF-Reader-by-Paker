@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PDF Reader by Paker – wersja na Androida (WebView + wspólny interfejs z ../web) -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PakerReader.Droid</RootNamespace>
+    <AssemblyName>PakerReader</AssemblyName>
+    <ApplicationId>io.github.jkusa87art.pakerreader</ApplicationId>
+    <ApplicationTitle>PDF Reader by Paker</ApplicationTitle>
+    <!-- wersja: w GitHub Actions ustawiana z tagu (np. v1.0.0 -> 1.0.0 / 10000) -->
+    <ApplicationDisplayVersion>0.9.0</ApplicationDisplayVersion>
+    <ApplicationVersion>900</ApplicationVersion>
+    <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/PDF-Reader-by-Paker</UpdateRepo>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
+    <AndroidUseAapt2>true</AndroidUseAapt2>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <AndroidLinkTool>r8</AndroidLinkTool>
+    <TrimMode>partial</TrimMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="UpdateRepo" Value="$(UpdateRepo)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Xamarin.AndroidX.Core" Version="1.13.1.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- wspólny interfejs jako zasoby aplikacji: assets/web/... -->
+    <AndroidAsset Include="..\web\**\*" Exclude="..\web\_*" Link="Assets\web\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

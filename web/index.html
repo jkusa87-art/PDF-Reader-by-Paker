@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>PDF Reader by Paker</title>
+<link rel="icon" href="img/logo.svg">
+<link rel="resource" type="application/l10n" href="locale/locale.json">
+<link rel="stylesheet" href="pdfjs/pdf_viewer.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="no-doc">
+
+<!-- ikony (własne, licencja MIT) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H7.5a2 2 0 0 0-1.9 1.4L3 19z"/><path d="M3 19l2.6-7.6A2 2 0 0 1 7.5 10H22l-2.7 7.7A2 2 0 0 1 17.4 19z"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V13M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 14a1.5 1.5 0 0 1 2.4-1.8L8 14"/></symbol>
+    <symbol id="i-highlight" viewBox="0 0 24 24"><path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h16"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></symbol>
+    <symbol id="i-draw" viewBox="0 0 24 24"><path d="M3 17c3-3 5-7 8-7s1 6 4 6 3-4 6-5"/><path d="M3 21h18"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+    <symbol id="i-sign" viewBox="0 0 24 24"><path d="M3 17c2-4 4-9 6-9s-1 9 1 9 2-5 4-5 0 4 2 4 3-2 5-2"/><path d="M3 21h18"/></symbol>
+    <symbol id="i-merge" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="11" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><path d="M7 17v2h4M17 7V5h-4"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-pages" viewBox="0 0 24 24"><rect x="4" y="3" width="10" height="13" rx="1"/><rect x="10" y="8" width="10" height="13" rx="1"/></symbol>
+    <symbol id="i-outline" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-default" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+  </defs>
+</svg>
+
+<header id="toolbar" role="toolbar">
+  <div class="group">
+    <button id="btnSidebar" class="icon needs-doc" data-t="sidebar"><svg><use href="#i-menu"/></svg></button>
+    <button id="btnOpen" class="icon" data-t="open"><svg><use href="#i-open"/></svg><span class="lbl" data-l="open"></span></button>
+    <button id="btnSave" class="icon needs-doc" data-t="save"><svg><use href="#i-save"/></svg><span class="lbl" data-l="save"></span><i id="dirtyDot" hidden></i></button>
+    <button id="btnPrint" class="icon needs-doc" data-t="print"><svg><use href="#i-print"/></svg><span class="lbl wide-only" data-l="print"></span></button>
+    <button id="btnShare" class="icon needs-doc only-android" data-t="share"><svg><use href="#i-share"/></svg></button>
+  </div>
+
+  <div id="docTitle" class="title"></div>
+
+  <div class="group needs-doc" id="navGroup">
+    <button id="btnPrev" class="icon" data-t="prevPage"><svg><use href="#i-prev"/></svg></button>
+    <input id="pageNumber" type="text" inputmode="numeric" autocomplete="off" aria-label="Strona"><span id="pageCount" class="muted"></span>
+    <button id="btnNext" class="icon" data-t="nextPage"><svg><use href="#i-next"/></svg></button>
+    <span class="sep wide-only"></span>
+    <button id="btnZoomOut" class="icon" data-t="zoomOut"><svg><use href="#i-minus"/></svg></button>
+    <select id="scaleSelect" data-t="zoom">
+      <option value="auto" data-l="zoomAuto"></option>
+      <option value="page-width" data-l="zoomWidth"></option>
+      <option value="page-fit" data-l="zoomFit"></option>
+      <option value="page-actual" data-l="zoomActual"></option>
+      <option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option>
+      <option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option>
+      <option value="3">300%</option><option value="4">400%</option>
+      <option id="customScale" value="custom" hidden></option>
+    </select>
+    <button id="btnZoomIn" class="icon" data-t="zoomIn"><svg><use href="#i-plus"/></svg></button>
+  </div>
+
+  <div class="group">
+    <button id="btnFind" class="icon needs-doc" data-t="find"><svg><use href="#i-search"/></svg></button>
+    <button id="btnMerge" class="icon needs-doc only-merge" data-t="merge"><svg><use href="#i-merge"/></svg><span class="lbl wide-only" data-l="merge"></span></button>
+    <button id="btnMore" class="icon" data-t="more"><svg><use href="#i-more"/></svg></button>
+  </div>
+</header>
+
+<!-- narzędzia adnotacji (na telefonie pasek na dole) -->
+<nav id="tools" class="needs-doc" role="toolbar">
+  <button class="tool active" data-tool="select" data-t="toolSelect"><svg><use href="#i-cursor"/></svg><span data-l="toolSelectShort"></span></button>
+  <button class="tool" data-tool="hand" data-t="toolHand"><svg><use href="#i-hand"/></svg><span data-l="toolHandShort"></span></button>
+  <button class="tool" data-tool="highlight" data-t="toolHighlight"><svg><use href="#i-highlight"/></svg><span data-l="toolHighlightShort"></span></button>
+  <button class="tool" data-tool="text" data-t="toolText"><svg><use href="#i-text"/></svg><span data-l="toolTextShort"></span></button>
+  <button class="tool" data-tool="draw" data-t="toolDraw"><svg><use href="#i-draw"/></svg><span data-l="toolDrawShort"></span></button>
+  <button class="tool" data-tool="image" data-t="toolImage"><svg><use href="#i-image"/></svg><span data-l="toolImageShort"></span></button>
+  <button class="tool" data-tool="sign" data-t="toolSign"><svg><use href="#i-sign"/></svg><span data-l="toolSignShort"></span></button>
+  <span class="sep"></span>
+  <button id="btnUndo" class="tool" data-t="undo"><svg><use href="#i-undo"/></svg></button>
+  <button id="btnRedo" class="tool" data-t="redo"><svg><use href="#i-redo"/></svg></button>
+</nav>
+
+<!-- ustawienia narzędzia (kolor, grubość) -->
+<div id="toolOptions" hidden>
+  <div id="colorRow" class="swatches"></div>
+  <label id="sizeRow"><span id="sizeLabel"></span><input id="sizeInput" type="range"></label>
+  <span id="toolHint" class="muted"></span>
+</div>
+
+<div id="findbar" hidden>
+  <svg class="lead"><use href="#i-search"/></svg>
+  <input id="findInput" type="search" autocomplete="off" spellcheck="false">
+  <span id="findMsg" class="muted"></span>
+  <button id="findPrev" class="icon" data-t="findPrev"><svg><use href="#i-up"/></svg></button>
+  <button id="findNext" class="icon" data-t="findNext"><svg><use href="#i-down"/></svg></button>
+  <label class="chk wide-only"><input id="findCase" type="checkbox"><span data-l="matchCase"></span></label>
+  <label class="chk wide-only"><input id="findWhole" type="checkbox"><span data-l="wholeWords"></span></label>
+  <button id="findClose" class="icon" data-t="close"><svg><use href="#i-close"/></svg></button>
+</div>
+
+<main>
+  <aside id="sidebar" hidden>
+    <div class="tabs">
+      <button id="tabThumbs" class="tab active"><svg><use href="#i-pages"/></svg><span data-l="pages"></span></button>
+      <button id="tabOutline" class="tab"><svg><use href="#i-outline"/></svg><span data-l="outline"></span></button>
+    </div>
+    <div id="thumbs" class="panel"></div>
+    <div id="outline" class="panel" hidden></div>
+  </aside>
+  <div id="viewerContainer" tabindex="0">
+    <div id="viewer" class="pdfViewer"></div>
+  </div>
+</main>
+
+<!-- ekran startowy -->
+<section id="welcome">
+  <div class="card">
+    <img src="img/logo.svg" alt="" class="logo">
+    <h1>PDF Reader <small>by Paker</small></h1>
+    <p class="tag" data-l="tagline"></p>
+    <button id="btnOpenBig" class="primary"><svg><use href="#i-open"/></svg><span data-l="openPdf"></span></button>
+    <p class="muted drop-hint" data-l="dropHint"></p>
+    <div id="recentWrap" hidden>
+      <h2 data-l="recent"></h2>
+      <ul id="recentList"></ul>
+    </div>
+    <button id="btnDefault" class="link" hidden><svg><use href="#i-default"/></svg><span data-l="setDefault"></span></button>
+  </div>
+</section>
+
+<div id="loading" hidden><div class="spinner"></div><span data-l="loading"></span></div>
+<div id="dropOverlay" hidden><span data-l="dropHere"></span></div>
+
+<!-- menu ⋮ -->
+<div id="moreMenu" class="menu" hidden>
+  <button data-act="rotate" class="needs-doc"><svg><use href="#i-rotate"/></svg><span data-l="rotate"></span></button>
+  <button data-act="night" class="needs-doc"><svg><use href="#i-moon"/></svg><span data-l="nightPages"></span><i class="check" id="nightCheck"></i></button>
+  <button data-act="saveAs" class="needs-doc"><svg><use href="#i-save"/></svg><span data-l="saveAs"></span></button>
+  <button data-act="props" class="needs-doc"><svg><use href="#i-info"/></svg><span data-l="properties"></span></button>
+  <button data-act="close" class="needs-doc"><svg><use href="#i-close"/></svg><span data-l="closeDoc"></span></button>
+  <hr>
+  <button data-act="settings"><svg><use href="#i-gear"/></svg><span data-l="settings"></span></button>
+  <button data-act="about"><img src="img/logo.svg" alt=""><span data-l="about"></span></button>
+</div>
+
+<!-- okna -->
+<dialog id="dlgPassword" class="dlg">
+  <form method="dialog">
+    <h3 data-l="pwdTitle"></h3>
+    <p id="pwdMsg" class="muted"></p>
+    <input id="pwdInput" type="password" autocomplete="off">
+    <div class="buttons"><button value="cancel" data-l="cancel"></button><button value="ok" class="primary" data-l="ok"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgSign" class="dlg wide">
+  <form method="dialog">
+    <h3 data-l="signTitle"></h3>
+    <div id="savedSigs"></div>
+    <div class="tabs small">
+      <button type="button" id="sigTabDraw" class="tab active" data-l="sigDraw"></button>
+      <button type="button" id="sigTabType" class="tab" data-l="sigType"></button>
+    </div>
+    <div id="sigDrawPane">
+      <canvas id="sigCanvas"></canvas>
+      <div class="row">
+        <span class="swatches" id="sigColors"></span>
+        <label class="muted"><span data-l="thickness"></span> <input id="sigWidth" type="range" min="1" max="8" value="3"></label>
+        <button type="button" id="sigClear" class="link" data-l="clear"></button>
+      </div>
+    </div>
+    <div id="sigTypePane" hidden>
+      <input id="sigText" type="text" autocomplete="name">
+      <div id="sigPreview"></div>
+    </div>
+    <label class="chk"><input id="sigRemember" type="checkbox" checked><span data-l="sigRemember"></span></label>
+    <div class="buttons"><button value="cancel" data-l="cancel"></button><button id="sigOk" value="ok" class="primary" data-l="sigInsert"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgProps" class="dlg">
+  <form method="dialog">
+    <h3 data-l="properties"></h3>
+    <table id="propsTable"></table>
+    <div class="buttons"><button value="ok" class="primary" data-l="close"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgSettings" class="dlg">
+  <form method="dialog">
+    <h3 data-l="settings"></h3>
+    <label class="field"><span data-l="language"></span>
+      <select id="setLang"><option value="auto" data-l="langAuto"></option><option value="pl">Polski</option><option value="en">English</option></select></label>
+    <label class="field"><span data-l="theme"></span>
+      <select id="setTheme"><option value="auto" data-l="themeAuto"></option><option value="light" data-l="themeLight"></option><option value="dark" data-l="themeDark"></option></select></label>
+    <label class="field"><span data-l="defaultZoom"></span>
+      <select id="setZoom"><option value="auto" data-l="zoomAuto"></option><option value="page-width" data-l="zoomWidth"></option><option value="page-fit" data-l="zoomFit"></option><option value="1">100%</option></select></label>
+    <label class="chk"><input id="setRemember" type="checkbox"><span data-l="rememberPos"></span></label>
+    <button type="button" id="setDefaultBtn" class="link" hidden><svg><use href="#i-default"/></svg><span data-l="setDefault"></span></button>
+    <div class="buttons"><button value="ok" class="primary" data-l="close"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgAbout" class="dlg">
+  <form method="dialog" class="about">
+    <img src="img/logo.svg" alt="" class="logo">
+    <h3>PDF Reader by Paker</h3>
+    <p id="aboutVersion" class="muted"></p>
+    <p data-l="aboutText"></p>
+    <p class="muted small" data-l="aboutLicense"></p>
+    <p><a href="https://github.com/jkusa87-art/PDF-Reader-by-Paker" target="_blank" rel="noopener">github.com/jkusa87-art/PDF-Reader-by-Paker</a></p>
+    <div class="buttons"><button value="ok" class="primary" data-l="close"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgConfirm" class="dlg">
+  <form method="dialog">
+    <h3 id="confirmTitle"></h3>
+    <p id="confirmText"></p>
+    <div class="buttons" id="confirmButtons"></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<input id="fileInput" type="file" accept="application/pdf,.pdf" hidden>
+<input id="imageInput" type="file" accept="image/*" hidden>
+<div id="printContainer"></div>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>

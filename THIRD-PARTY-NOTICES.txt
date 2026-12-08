@@ -1,0 +1,14 @@
+PDF Reader by Paker uses the following third-party components:
+
+pdf.js (pdfjs-dist) – Mozilla Foundation – Apache License 2.0
+  https://github.com/mozilla/pdf.js
+  The full licence text is included as web/pdfjs/LICENSE-pdfjs.txt.
+
+Photino.NET / Photino.Native – TryPhotino – Apache License 2.0
+  https://github.com/tryphotino/photino.NET
+
+Microsoft .NET runtime – Microsoft – MIT License
+  https://github.com/dotnet/runtime
+
+Microsoft Edge WebView2 (Windows, part of the operating system)
+WebKitGTK (Linux, system library) – LGPL 2.1
