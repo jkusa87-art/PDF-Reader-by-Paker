@@ -39,6 +39,21 @@ subscription just to sign a document. **PDF Reader by Paker** does the same for 
 - 🌗 light and dark theme, Polish and English
 - ⭐ can be your default PDF program
 
+## Feedback, bugs, ideas
+
+Use **⋮ → Send feedback / report a bug** in the program, or:
+[feedback](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=1-opinia.yml) ·
+[bug report](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=2-blad.yml) ·
+[feature request](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=3-pomysl.yml) ·
+[discussions](https://github.com/jkusa87-art/PDF-Reader-by-Paker/discussions).
+If you find the program useful, please leave a ⭐ on GitHub.
+
+## Updates
+
+The program checks for a new version once a day and offers a one-click update: Windows installs it silently and
+restarts, Android downloads the new APK and opens the system installer (Google Play builds are updated by the store),
+Linux AppImage replaces itself and the .deb package opens in your package installer.
+
 ## Licence
 
 [MIT](LICENSE.txt) – free for any use. Third-party components: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

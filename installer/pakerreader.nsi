@@ -100,6 +100,9 @@ FunctionEnd
 Section "Program" SecMain
   SectionIn RO
   SetShellVarContext all
+  ; zamknij działającą wersję (aktualizacja)
+  nsExec::Exec 'taskkill /im ${EXE} /f'
+  Sleep 400
   ; folder instalacji zawsze kończy się na „PDF Reader by Paker” – odinstalowanie nie usunie cudzych plików
   ${GetFileName} "$INSTDIR" $0
   ${If} $0 != "PDF Reader by Paker"
@@ -145,8 +148,20 @@ Section "Program" SecMain
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
+; po cichej aktualizacji z programu (/S /RUN) – uruchom nową wersję na koncie użytkownika
+Function .onInstSuccess
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/RUN" $R1
+  ${IfNot} ${Errors}
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXE}"'
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
-  !insertmacro MUI_LANGDLL_DISPLAY
+  ${IfNot} ${Silent}
+    !insertmacro MUI_LANGDLL_DISPLAY
+  ${EndIf}
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "$(M_X64)"
     Abort

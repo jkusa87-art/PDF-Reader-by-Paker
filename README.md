@@ -39,6 +39,26 @@ o płatną subskrypcję, żeby podpisać dokument. **PDF Reader by Paker** robi 
 - 🌗 jasny i ciemny motyw, język polski i angielski
 - ⭐ może być domyślnym programem do PDF (dwuklik otwiera plik)
 
+## Opinie, błędy, pomysły
+
+Program ma w menu **⋮ → Wyślij opinię / zgłoś błąd** – otwiera gotowy formularz na GitHubie:
+
+- 💬 [Napisz opinię](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=1-opinia.yml)
+- 🐞 [Zgłoś błąd](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=2-blad.yml)
+- 💡 [Zaproponuj funkcję](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=3-pomysl.yml)
+- 🗨️ [Dyskusje i pytania](https://github.com/jkusa87-art/PDF-Reader-by-Paker/discussions)
+
+Jeśli program Ci się przydał – zostaw ⭐ na GitHubie, to pomaga innym go znaleźć.
+
+## Aktualizacje
+
+Program raz na dobę sprawdza, czy jest nowa wersja, i proponuje aktualizację jednym kliknięciem
+(można to wyłączyć w Ustawieniach; ręcznie: **⋮ → Sprawdź aktualizacje**):
+
+- **Windows** – pobiera instalator, instaluje po cichu i uruchamia nową wersję,
+- **Android** – pobiera nowy plik APK i otwiera instalator systemu (wersję ze Sklepu Play aktualizuje Sklep),
+- **Linux** – AppImage podmienia się sam, paczka .deb otwiera się w instalatorze pakietów.
+
 ## Skróty klawiaturowe
 
 | Skrót | Działanie |

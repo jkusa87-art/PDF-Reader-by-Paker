@@ -1,0 +1,35 @@
+name: "💬 Opinia / Feedback"
+description: "Napisz, co myślisz o programie – co się podoba, co przeszkadza. / Tell us what you think."
+title: "[Opinia] "
+labels: ["opinia"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dziękujemy za opinię o **PDF Reader by Paker**! Każda uwaga pomaga ulepszyć program.
+        Thank you for your feedback – every comment helps make the program better.
+  - type: dropdown
+    id: ocena
+    attributes:
+      label: "Ocena / Rating"
+      options:
+        - "⭐⭐⭐⭐⭐ Świetny / Excellent"
+        - "⭐⭐⭐⭐ Dobry / Good"
+        - "⭐⭐⭐ Może być / OK"
+        - "⭐⭐ Słaby / Poor"
+        - "⭐ Zły / Bad"
+    validations:
+      required: true
+  - type: dropdown
+    id: platforma
+    attributes:
+      label: "Na czym używasz? / Platform"
+      multiple: true
+      options: ["Windows", "Android", "Linux"]
+  - type: textarea
+    id: opinia
+    attributes:
+      label: "Twoja opinia / Your feedback"
+      placeholder: "Co działa dobrze, czego brakuje, co warto zmienić… / What works well, what's missing…"
+    validations:
+      required: true

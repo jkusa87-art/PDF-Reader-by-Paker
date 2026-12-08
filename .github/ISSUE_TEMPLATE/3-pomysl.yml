@@ -1,0 +1,16 @@
+name: "💡 Pomysł / Feature request"
+description: "Zaproponuj nową funkcję. / Suggest a new feature."
+title: "[Pomysł] "
+labels: ["pomysł"]
+body:
+  - type: textarea
+    id: pomysl
+    attributes:
+      label: "Czego potrzebujesz? / What would you like?"
+      placeholder: "np. „Chciałbym móc obracać pojedyncze strony i zapisywać plik.”"
+    validations:
+      required: true
+  - type: textarea
+    id: po-co
+    attributes:
+      label: "Do czego Ci się to przyda? (opcjonalnie) / Why?"

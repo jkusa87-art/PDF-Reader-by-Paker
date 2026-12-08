@@ -97,7 +97,10 @@ internal sealed class ReaderWindow
         {
             switch (cmd)
             {
-                case "ready": OnReady(); break;
+                case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
+                case "checkUpdate": _ = Updater.CheckAsync(Send, manual: true); break;
+                case "updateInstall": _ = InstallUpdate(); break;
+                case "updateCancel": Updater.Cancel(); break;
                 case "blobChunk": AddChunk((string)m["id"]!, (string?)m["data"] ?? ""); break;
                 case "open": _ = OpenDialog(); break;
                 case "openRecent": Open((string)m["path"]!); break;
@@ -117,7 +120,16 @@ internal sealed class ReaderWindow
         }
     }
 
-    private void OnReady()
+    private async Task InstallUpdate()
+    {
+        if (await Updater.InstallAsync(Send))
+        {
+            _closeConfirmed = true;
+            _win.Close();
+        }
+    }
+
+    private void OnReady(bool autoUpdate)
     {
         Send(new JsonObject
         {
@@ -127,13 +139,14 @@ internal sealed class ReaderWindow
             ["merge"] = Platform.PrintToPdfPath() != null,
             ["canSetDefault"] = true,
             ["recent"] = RecentJson(),
+            ["repo"] = Updater.Repo,
         });
         if (_startFile != null)
         {
             Open(_startFile);
             _startFile = null;
         }
-        _ = Updater.CheckAsync(msg => Send(msg));
+        if (autoUpdate) _ = Updater.CheckAsync(Send, manual: false);
     }
 
     private JsonArray RecentJson()

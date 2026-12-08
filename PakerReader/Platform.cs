@@ -235,35 +235,3 @@ internal static class Recent
         try { File.WriteAllText(FilePath, JsonSerializer.Serialize(l.Take(12))); } catch { }
     }
 }
-
-/// <summary>Sprawdza na GitHubie, czy jest nowa wersja (raz na dobę).</summary>
-internal static class Updater
-{
-    public static async Task CheckAsync(Action<JsonObject> notify)
-    {
-        try
-        {
-            string stamp = Path.Combine(AppSettings.Dir, "update-check");
-            if (File.Exists(stamp) && File.GetLastWriteTimeUtc(stamp) > DateTime.UtcNow.AddDays(-1)) return;
-            File.WriteAllText(stamp, DateTime.UtcNow.ToString("o"));
-
-            string repo = typeof(Program).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
-                .OfType<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "UpdateRepo")?.Value
-                ?? "jkusa87-art/PDF-Reader-by-Paker";
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PakerReader", ReaderWindow.Version));
-            var json = JsonNode.Parse(await http.GetStringAsync($"https://api.github.com/repos/{repo}/releases/latest"));
-            string tag = ((string?)json?["tag_name"] ?? "").TrimStart('v');
-            if (Version.TryParse(tag, out var latest) && Version.TryParse(ReaderWindow.Version, out var cur) && latest > cur)
-            {
-                notify(new JsonObject
-                {
-                    ["event"] = "update",
-                    ["version"] = tag,
-                    ["url"] = (string?)json?["html_url"] ?? $"https://github.com/{repo}/releases/latest",
-                });
-            }
-        }
-        catch { /* brak internetu – nic nie szkodzi */ }
-    }
-}

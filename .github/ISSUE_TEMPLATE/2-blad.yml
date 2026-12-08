@@ -1,0 +1,42 @@
+name: "🐞 Błąd / Bug report"
+description: "Coś nie działa tak, jak powinno. / Something doesn't work as expected."
+title: "[Błąd] "
+labels: ["błąd"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Opisz problem możliwie dokładnie. **Nie dołączaj poufnych dokumentów** – jeśli błąd dotyczy konkretnego pliku PDF,
+        napisz, skąd pochodzi (np. „druk ZUS”, „faktura z programu X”).
+        Please do not attach confidential documents.
+  - type: input
+    id: wersja
+    attributes:
+      label: "Wersja programu / Version"
+      description: "Menu ⋮ → O programie / About"
+      placeholder: "np. 0.9.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platforma
+    attributes:
+      label: "System"
+      options: ["Windows 11", "Windows 10", "Android", "Linux"]
+    validations:
+      required: true
+  - type: input
+    id: urzadzenie
+    attributes:
+      label: "Urządzenie / wersja systemu (opcjonalnie) / Device"
+      placeholder: "np. Samsung A54, Android 14 / Ubuntu 24.04"
+  - type: textarea
+    id: opis
+    attributes:
+      label: "Co się stało? / What happened?"
+      placeholder: "1. Otworzyłem plik…  2. Kliknąłem…  3. Program…"
+    validations:
+      required: true
+  - type: textarea
+    id: oczekiwane
+    attributes:
+      label: "Czego się spodziewałeś? / What did you expect?"
