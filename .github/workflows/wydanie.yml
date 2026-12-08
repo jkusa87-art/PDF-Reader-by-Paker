@@ -34,6 +34,23 @@ jobs:
       - name: Budowanie programu
         run: dotnet publish PakerReader/PakerReader.csproj -c Release -r win-x64 -o publish -p:PublishReadyToRun=true -p:Version=${{ env.VERSION }} -p:UpdateRepo=${{ github.repository }}
 
+      - name: Pakiet MSIX dla Microsoft Store
+        run: |
+          $layout = "msix-layout"
+          New-Item -ItemType Directory -Force $layout | Out-Null
+          Copy-Item -Recurse publish\* $layout\
+          Get-ChildItem $layout -Filter *.pdb -Recurse | Remove-Item
+          Copy-Item -Recurse msix\Assets $layout\Assets
+          (Get-Content msix\AppxManifest.xml -Raw).Replace("__VERSION__", "${{ env.VERSION }}.0") | Set-Content -Encoding UTF8 $layout\AppxManifest.xml
+          $kit = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
+          $mp = Join-Path $kit.DirectoryName "makepri.exe"
+          # resources.pri – żeby Windows dobierał ikony w rozmiarach 16–256 px (pasek zadań, Eksplorator)
+          & $mp createconfig /cf priconfig.xml /dq pl-PL /o
+          & $mp new /pr $layout /cf priconfig.xml /mn $layout\AppxManifest.xml /of $layout\resources.pri /o
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $kit.FullName pack /d $layout /p "PDFReader-${{ env.VERSION }}-Store.msix" /o
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Instalator (NSIS)
         run: |
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
@@ -63,7 +80,7 @@ jobs:
             echo "| 📱 **Android** 8+ | [PDFReader-Android.apk]($B/PDFReader-Android.apk) |"
             echo "| 🐧 **Linux** (AppImage) | [PDFReader-Linux.AppImage]($B/PDFReader-Linux.AppImage) |"
             echo
-            echo "Pozostałe pliki (wersja przenośna, .deb, tar.gz) są niżej w sekcji Assets."
+            echo "Pozostałe pliki (wersja przenośna, .deb, tar.gz, pakiet MSIX dla Microsoft Store) są niżej w sekcji Assets."
             echo
           } > release-body.md
 
@@ -77,6 +94,7 @@ jobs:
             PDFReader-Windows.exe
             installer/PakerReader-Setup-${{ env.VERSION }}.exe
             PDFReader-${{ env.VERSION }}-przenosny.zip
+            PDFReader-${{ env.VERSION }}-Store.msix
 
   android:
     needs: windows

@@ -47,7 +47,22 @@ internal static class Platform
     /// <summary>Ustawienia „Aplikacje domyślne” – Windows nie pozwala programom zmieniać tego samodzielnie.</summary>
     public static void OpenDefaultAppsSettings()
     {
-        if (OperatingSystem.IsWindows())
+        if (OperatingSystem.IsWindows() && AppEnv.IsPackaged)
+        {
+            // wersja ze Sklepu: skojarzenie z .pdf jest w manifeście pakietu
+            string? aumid = AppEnv.Aumid();
+            try
+            {
+                Process.Start(new ProcessStartInfo(aumid != null
+                    ? "ms-settings:defaultapps?registeredAUMID=" + Uri.EscapeDataString(aumid)
+                    : "ms-settings:defaultapps") { UseShellExecute = true });
+            }
+            catch
+            {
+                Process.Start(new ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true });
+            }
+        }
+        else if (OperatingSystem.IsWindows())
         {
             RegisterFileType();
             try

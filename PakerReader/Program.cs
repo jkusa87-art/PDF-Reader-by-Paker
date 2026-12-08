@@ -12,8 +12,9 @@ internal static class Program
     private static void Main(string[] args)
     {
         // polecenia instalatora / pakietów
-        if (args.Length > 0 && args[0] == "--register") { Platform.RegisterFileType(); return; }
-        if (args.Length > 0 && args[0] == "--unregister") { Platform.UnregisterFileType(); return; }
+        // (w wersji ze Sklepu skojarzenie z PDF zapewnia manifest pakietu – nic nie zapisujemy w rejestrze)
+        if (args.Length > 0 && args[0] == "--register") { if (!AppEnv.IsPackaged) Platform.RegisterFileType(); return; }
+        if (args.Length > 0 && args[0] == "--unregister") { if (!AppEnv.IsPackaged) Platform.UnregisterFileType(); return; }
 
         string? file = args.FirstOrDefault(a => !a.StartsWith("--"));
         if (file != null)
@@ -140,13 +141,15 @@ internal sealed class ReaderWindow
             ["canSetDefault"] = true,
             ["recent"] = RecentJson(),
             ["repo"] = Updater.Repo,
+            // wersję z Microsoft Store aktualizuje Sklep – bez własnego aktualizatora
+            ["store"] = AppEnv.IsPackaged,
         });
         if (_startFile != null)
         {
             Open(_startFile);
             _startFile = null;
         }
-        if (autoUpdate) _ = Updater.CheckAsync(Send, manual: false);
+        if (autoUpdate && !AppEnv.IsPackaged) _ = Updater.CheckAsync(Send, manual: false);
     }
 
     private JsonArray RecentJson()

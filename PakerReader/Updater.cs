@@ -90,6 +90,7 @@ internal static class Updater
     /// <summary>Sprawdza nową wersję. Automatycznie – najwyżej co 20 godzin i bez komunikatów, gdy brak nowości.</summary>
     public static async Task CheckAsync(Action<JsonObject> send, bool manual)
     {
+        if (AppEnv.IsPackaged) return; // wersję z Microsoft Store aktualizuje Sklep
         try
         {
             string stamp = Path.Combine(AppSettings.Dir, "update-check");
@@ -140,6 +141,7 @@ internal static class Updater
     /// <summary>Pobiera i instaluje nową wersję. Zwraca true, gdy program powinien się zamknąć.</summary>
     public static async Task<bool> InstallAsync(Action<JsonObject> send)
     {
+        if (AppEnv.IsPackaged) return false;
         var r = _latest;
         string? kind = InstallKind();
         var asset = r != null && kind != null ? AssetFor(r, kind) : null;
