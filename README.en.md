@@ -67,4 +67,4 @@ Linux AppImage replaces itself and the .deb package opens in your package instal
 
 ## Licence
 
-[MIT](LICENSE.txt) – free for any use. Third-party components: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+[GNU GPL v3](LICENSE.txt) – free for any use, including companies, schools and public offices. The name and logo are not covered by the licence – see [NOTICE.md](NOTICE.md). Third-party components: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
