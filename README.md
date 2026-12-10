@@ -94,4 +94,4 @@ Na Linuxie program korzysta z systemowej biblioteki WebKitGTK 4.1
 
 ## Licencja
 
-[MIT](LICENSE.txt) – darmowy do każdego zastosowania. Komponenty zewnętrzne: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+[GNU GPL v3](LICENSE.txt) – darmowy do każdego zastosowania, także w firmie, szkole i urzędzie. Nazwa i logo nie są objęte licencją – szczegóły w [NOTICE.md](NOTICE.md). Komponenty zewnętrzne: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

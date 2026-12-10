@@ -66,7 +66,7 @@ jobs:
           New-Item -ItemType Directory -Force dist\PDFReader | Out-Null
           Copy-Item -Recurse publish\* dist\PDFReader\
           Get-ChildItem dist\PDFReader -Filter *.pdb -Recurse | Remove-Item
-          Copy-Item LICENSE.txt, THIRD-PARTY-NOTICES.txt dist\PDFReader\
+          Copy-Item LICENSE.txt, NOTICE.md, THIRD-PARTY-NOTICES.txt dist\PDFReader\
           Compress-Archive -Path dist\PDFReader -DestinationPath PDFReader-${{ env.VERSION }}-przenosny.zip
 
       - uses: actions/upload-artifact@v4
