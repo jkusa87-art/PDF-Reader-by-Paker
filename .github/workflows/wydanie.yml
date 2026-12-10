@@ -113,7 +113,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         if: steps.key.outputs.ok == 'true'
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - uses: actions/setup-java@v5
         if: steps.key.outputs.ok == 'true'
         with:
@@ -127,8 +127,6 @@ jobs:
           PAKER_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           bash scripts/fetch-pdfjs.sh
-          SDK8=$(dotnet --list-sdks | grep '^8\.' | tail -1 | cut -d' ' -f1)
-          dotnet new globaljson --sdk-version "$SDK8" --force
           dotnet workload install android
           echo "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
           V="${GITHUB_REF_NAME#v}"
@@ -140,6 +138,10 @@ jobs:
             -p:AndroidSigningKeyPass=env:PAKER_KS_PASS -p:AndroidSigningStorePass=env:PAKER_KS_PASS
           cp apk/*-Signed.apk "PDFReader-$V.apk"
           cp "PDFReader-$V.apk" PDFReader-Android.apk
+          # Wersja do Sklepu Google Play (AAB, bez własnego aktualizatora) – tylko jako artefakt, nie trafia do wydania na GitHubie
+          rm -rf PakerReaderAndroid/bin PakerReaderAndroid/obj
+          dotnet publish PakerReaderAndroid/PakerReaderAndroid.csproj -c Release -p:PlayStore=true -p:ApplicationDisplayVersion="$V" -p:ApplicationVersion="$CODE" -p:UpdateRepo=${{ github.repository }} -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/paker.keystore" -p:AndroidSigningKeyAlias=paker -p:AndroidSigningKeyPass=env:PAKER_KS_PASS -p:AndroidSigningStorePass=env:PAKER_KS_PASS -o play
+          mkdir -p sklep-play && cp play/*-Signed.aab "sklep-play/PDFReader-$V-GooglePlay.aab"
           rm -f "$RUNNER_TEMP/paker.keystore"
 
       - name: Dodanie APK do wydania
@@ -147,6 +149,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: PDFReader-*.apk
+
+      - name: Wersja do Sklepu Google Play (artefakt)
+        if: steps.key.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDFReader-GooglePlay-${{ env.VERSION || github.ref_name }}
+          path: sklep-play/*
+          retention-days: 30
 
   linux:
     needs: windows

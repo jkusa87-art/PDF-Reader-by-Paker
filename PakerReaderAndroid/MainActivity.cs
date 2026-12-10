@@ -11,6 +11,11 @@ using Java.Interop;
 using AndroidX.Core.Content;
 using Uri = Android.Net.Uri;
 
+#if !PLAY_STORE
+// Uprawnienie do instalowania pobranej aktualizacji – tylko w wersji z GitHuba.
+[assembly: UsesPermission(Android.Manifest.Permission.RequestInstallPackages)]
+#endif
+
 namespace PakerReader.Droid;
 
 [Activity(Label = "PDF Reader by Paker", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
@@ -54,7 +59,12 @@ public class MainActivity : Activity
         _web.SetWebViewClient(new Client(this));
         _web.SetWebChromeClient(new WebChromeClient());
         _web.AddJavascriptInterface(new Bridge(this), "PakerHost");
-        SetContentView(_web);
+        // Android 15+ rysuje pod paskami systemowymi – ramka dostaje marginesy, WebView zostaje w środku.
+        var frame = new Android.Widget.FrameLayout(this);
+        frame.AddView(_web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        SetContentView(frame);
+        SystemUi.ApplyInsets(this, frame);
+        SystemUi.HandleBack(this, GoBack);
 
         _pendingIntent = Intent;
         _web.LoadUrl(Origin + "/web/index.html");
@@ -67,9 +77,17 @@ public class MainActivity : Activity
         if (_ready) HandleIntent(intent); else _pendingIntent = intent;
     }
 
+    /// <summary>Wstecz przy niezapisanych zmianach pyta o zamknięcie. false = zwykłe wyjście.</summary>
+    private bool GoBack()
+    {
+        if (!_dirty) return false;
+        Send(new JsonObject { ["event"] = "requestClose" });
+        return true;
+    }
+
     public override void OnBackPressed()
     {
-        if (_dirty) { Send(new JsonObject { ["event"] = "requestClose" }); return; }
+        if (GoBack()) return;
 #pragma warning disable CA1422
         base.OnBackPressed();
 #pragma warning restore CA1422
@@ -104,9 +122,14 @@ public class MainActivity : Activity
             switch ((string?)m["cmd"])
             {
                 case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
+#if PLAY_STORE
+                case "checkUpdate": Send(new JsonObject { ["event"] = "upToDate", ["store"] = true }); break;
+                case "updateInstall": case "updateCancel": break;
+#else
                 case "checkUpdate": _ = Updater.CheckAsync(this, Send, manual: true); break;
                 case "updateInstall": _ = Updater.InstallAsync(this, Send); break;
                 case "updateCancel": Updater.Cancel(); break;
+#endif
                 case "blobChunk": AddChunk((string)m["id"]!, (string?)m["data"] ?? ""); break;
                 case "open": OpenPicker(); break;
                 case "openRecent": OpenUri(Uri.Parse((string)m["path"]!)!, null); break;
@@ -134,9 +157,14 @@ public class MainActivity : Activity
             ["canSetDefault"] = false,
             ["recent"] = RecentJson(),
             ["repo"] = Updater.Repo,
+#if PLAY_STORE
+            ["store"] = true,
+#endif
         });
         if (_pendingIntent != null) { HandleIntent(_pendingIntent); _pendingIntent = null; }
+#if !PLAY_STORE
         if (autoUpdate) _ = Updater.CheckAsync(this, Send, manual: false);
+#endif
     }
 
     private void HandleIntent(Intent intent)
