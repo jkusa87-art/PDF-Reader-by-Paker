@@ -10,7 +10,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 dotnet publish "$ROOT/PakerReader/PakerReader.csproj" -c Release -r linux-x64 --self-contained true \
   -p:Version="$V" -p:UpdateRepo="${GITHUB_REPOSITORY:-jkusa87-art/PDF-Reader-by-Paker}" -o "$OUT/app"
 rm -f "$OUT/app"/*.pdb "$OUT/app"/*.ico
-cp "$ROOT/LICENSE.txt" "$ROOT/THIRD-PARTY-NOTICES.txt" "$OUT/app/"
+cp "$ROOT/LICENSE.txt" "$ROOT/NOTICE.md" "$ROOT/THIRD-PARTY-NOTICES.txt" "$OUT/app/"
 
 # ── tar.gz ──
 mkdir -p "$OUT/tar/PDFReader-$V"

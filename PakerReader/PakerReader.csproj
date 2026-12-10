@@ -11,7 +11,7 @@
     <Product>PDF Reader by Paker</Product>
     <Company>Paker</Company>
     <Description>PDF Reader by Paker – darmowy czytnik PDF bez reklam</Description>
-    <Copyright>Licencja MIT</Copyright>
+    <Copyright>Copyright © 2026 jkusa87-art – licencja GPL v3</Copyright>
     <ApplicationIcon>pakerreader.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SelfContained>true</SelfContained>
