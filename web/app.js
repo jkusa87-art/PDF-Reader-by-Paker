@@ -1001,3 +1001,13 @@ host.send({ cmd: "ready", autoUpdate: settings.autoUpdate });
 
 // do testów automatycznych
 window.__reader = { pdfViewer, eventBus, get pdfDoc() { return pdfDoc; }, openData, save, selectTool, insertImage, get dirty() { return dirty; } };
+
+// Ikona na ekranie startowym: animacja (kartki się przewracają) po najechaniu kursorem
+(() => {
+  const im = document.querySelector("#welcome .logo[data-anim]");
+  if (!im) return;
+  const still = im.getAttribute("src"), anim = im.dataset.anim;
+  new Image().src = anim;
+  im.addEventListener("mouseenter", () => { im.src = anim; });
+  im.addEventListener("mouseleave", () => { im.src = still; });
+})();
