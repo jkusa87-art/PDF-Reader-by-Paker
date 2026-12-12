@@ -83,7 +83,7 @@ function openLink(url) {
 }
 const repoUrl = () => "https://github.com/" + hostInfo.repo;
 function go(what) {
-  if (what === "github") openLink(repoUrl());
+  if (what === "github") openLink("https://jkusa87-art.github.io/");
   else if (what === "feedback") openLink(repoUrl() + "/issues/new/choose");
   else if (what === "checkUpdate") checkUpdate();
 }

@@ -50,7 +50,7 @@ const T = {
     updError: "Nie udało się pobrać aktualizacji: {e}", upToDate: "Masz najnowszą wersję ({v}).", upToDateStore: "Aktualizacje instaluje Sklep Google Play.",
     updFailed: "Nie udało się sprawdzić aktualizacji (brak internetu?).", updChecking: "Sprawdzanie aktualizacji…",
     checkUpdate: "Sprawdź aktualizacje", autoUpdate: "Automatycznie sprawdzaj aktualizacje",
-    github: "Strona projektu na GitHubie", feedback: "Wyślij opinię / zgłoś błąd",
+    github: "Strona programu", feedback: "Wyślij opinię / zgłoś błąd",
   },
   en: {
     sidebar: "Page thumbnails and outline", open: "Open", save: "Save", saveAs: "Save as…", print: "Print", share: "Share",
@@ -102,7 +102,7 @@ const T = {
     updError: "Could not download the update: {e}", upToDate: "You have the latest version ({v}).", upToDateStore: "Updates are installed by Google Play.",
     updFailed: "Could not check for updates (no internet?).", updChecking: "Checking for updates…",
     checkUpdate: "Check for updates", autoUpdate: "Check for updates automatically",
-    github: "Project page on GitHub", feedback: "Send feedback / report a bug",
+    github: "Program website", feedback: "Send feedback / report a bug",
   },
 };
 

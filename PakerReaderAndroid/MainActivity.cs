@@ -392,6 +392,7 @@ public class MainActivity : Activity
             ".json" => "application/json",
             ".ftl" => "text/plain",
             ".svg" => "image/svg+xml",
+            ".webp" => "image/webp",
             ".png" => "image/png",
             ".wasm" => "application/wasm",
             _ => "application/octet-stream",
