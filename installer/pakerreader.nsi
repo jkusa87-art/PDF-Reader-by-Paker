@@ -52,6 +52,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeAnimShow
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE WelcomeAnimLeave
 !insertmacro MUI_PAGE_WELCOME
+Page custom LangPageShow LangPageLeave
 
 ; ───── animowany ekran powitalny (6 klatek, kolejność tam i z powrotem) ─────
 Var AnimIdx
@@ -67,7 +68,6 @@ Function WelcomeAnimShow
   StrCpy $AnimIdx 0
   StrCpy $AnimImg ""
   ${NSD_CreateTimer} WelcomeAnimTick 200
-  Call LangAddCombo
 FunctionEnd
 Function WelcomeAnimTick
   Push $0
@@ -87,7 +87,6 @@ Function WelcomeAnimTick
   Pop $0
 FunctionEnd
 Function WelcomeAnimLeave
-  Call LangCheckLeave
   ${NSD_KillTimer} WelcomeAnimTick
 FunctionEnd
 
