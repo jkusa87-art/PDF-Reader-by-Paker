@@ -49,7 +49,6 @@ VIAddVersionKey "CompanyName" "Paker"
 !define MUI_WELCOMEPAGE_TITLE "$(T_WELCOME)"
 !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
 
-Page custom LangPageShow LangPageLeave
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeAnimShow
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE WelcomeAnimLeave
 !insertmacro MUI_PAGE_WELCOME
@@ -68,6 +67,7 @@ Function WelcomeAnimShow
   StrCpy $AnimIdx 0
   StrCpy $AnimImg ""
   ${NSD_CreateTimer} WelcomeAnimTick 200
+  Call LangAddCombo
 FunctionEnd
 Function WelcomeAnimTick
   Push $0
@@ -87,6 +87,7 @@ Function WelcomeAnimTick
   Pop $0
 FunctionEnd
 Function WelcomeAnimLeave
+  Call LangCheckLeave
   ${NSD_KillTimer} WelcomeAnimTick
 FunctionEnd
 
