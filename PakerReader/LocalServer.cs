@@ -148,6 +148,7 @@ internal sealed class LocalServer : IDisposable
         ".json" => "application/json; charset=utf-8",
         ".ftl" => "text/plain; charset=utf-8",
         ".svg" => "image/svg+xml",
+        ".webp" => "image/webp",
         ".png" => "image/png",
         ".wasm" => "application/wasm",
         ".ttf" => "font/ttf",
