@@ -1,17 +1,17 @@
 /* PDF Reader by Paker – wygląd */
 :root {
-  --accent: #1f6feb;
-  --accent-2: #3d8bfd;
+  --accent: #d4140a;
+  --accent-2: #fa0f00;
   --accent-ink: #fff;
-  --pdf-red: #e53935;
+  --pdf-red: #fa0f00;
   --bg: #e9edf3;
   --surface: #ffffff;
   --surface-2: #f4f6fa;
   --border: #d5dbe5;
   --text: #1d2330;
   --muted: #687386;
-  --hover: rgba(31, 111, 235, .09);
-  --active: rgba(31, 111, 235, .17);
+  --hover: rgba(250, 15, 0, .08);
+  --active: rgba(250, 15, 0, .16);
   --shadow: 0 6px 24px rgba(20, 30, 50, .16);
   --bar-h: 48px;
   --radius: 10px;
@@ -25,10 +25,10 @@
   --border: #353b47;
   --text: #e8ecf3;
   --muted: #98a2b3;
-  --hover: rgba(120, 170, 255, .1);
-  --active: rgba(120, 170, 255, .2);
+  --hover: rgba(255, 90, 76, .12);
+  --active: rgba(255, 90, 76, .24);
   --shadow: 0 8px 28px rgba(0, 0, 0, .5);
-  --accent: #4c8dff;
+  --accent: #ff4a3d;
   color-scheme: dark;
 }
 
@@ -309,7 +309,7 @@ dialog .chk { margin-top: 12px; font-size: 13px; }
 
 /* ── pdf.js: dopasowanie ── */
 .pdfViewer .page .annotationLayer .textWidgetAnnotation :is(input, textarea),
-.pdfViewer .page .annotationLayer .choiceWidgetAnnotation select { background-color: rgba(31, 111, 235, .11); }
+.pdfViewer .page .annotationLayer .choiceWidgetAnnotation select { background-color: rgba(250, 15, 0, .10); }
 .annotationEditorLayer .freeTextEditor .internal { font-family: Helvetica, Arial, sans-serif; }
 
 /* ── wąski ekran (telefon) ── */
