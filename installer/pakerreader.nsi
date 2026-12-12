@@ -32,6 +32,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "x64.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
+!include "nsDialogs.nsh"
 
 !define MUI_ICON "pakerreader.ico"
 !define MUI_UNICON "pakerreader.ico"
@@ -47,7 +48,47 @@ VIAddVersionKey "CompanyName" "Paker"
 
 !define MUI_WELCOMEPAGE_TITLE "$(T_WELCOME)"
 !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
+
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeAnimShow
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE WelcomeAnimLeave
 !insertmacro MUI_PAGE_WELCOME
+
+; ───── animowany ekran powitalny (6 klatek, kolejność tam i z powrotem) ─────
+Var AnimIdx
+Var AnimImg
+Function WelcomeAnimShow
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\wa1.bmp" "welcome-1.bmp"
+  File "/oname=$PLUGINSDIR\wa2.bmp" "welcome-2.bmp"
+  File "/oname=$PLUGINSDIR\wa3.bmp" "welcome-3.bmp"
+  File "/oname=$PLUGINSDIR\wa4.bmp" "welcome-4.bmp"
+  File "/oname=$PLUGINSDIR\wa5.bmp" "welcome-5.bmp"
+  File "/oname=$PLUGINSDIR\wa6.bmp" "welcome-6.bmp"
+  StrCpy $AnimIdx 0
+  StrCpy $AnimImg ""
+  ${NSD_CreateTimer} WelcomeAnimTick 200
+FunctionEnd
+Function WelcomeAnimTick
+  Push $0
+  IntOp $AnimIdx $AnimIdx + 1
+  ${If} $AnimIdx >= 10
+    StrCpy $AnimIdx 0
+  ${EndIf}
+  ${If} $AnimIdx > 5
+    IntOp $0 11 - $AnimIdx
+  ${Else}
+    IntOp $0 $AnimIdx + 1
+  ${EndIf}
+  ${If} $AnimImg != ""
+    ${NSD_FreeImage} $AnimImg
+  ${EndIf}
+  ${NSD_SetImage} $mui.WelcomePage.Image "$PLUGINSDIR\wa$0.bmp" $AnimImg
+  Pop $0
+FunctionEnd
+Function WelcomeAnimLeave
+  ${NSD_KillTimer} WelcomeAnimTick
+FunctionEnd
+
 !insertmacro MUI_PAGE_LICENSE "license.txt"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
