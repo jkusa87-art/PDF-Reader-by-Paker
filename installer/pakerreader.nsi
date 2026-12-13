@@ -83,7 +83,7 @@ Function WelcomeAnimTick
   ${If} $AnimImg != ""
     ${NSD_FreeImage} $AnimImg
   ${EndIf}
-  ${NSD_SetImage} $mui.WelcomePage.Image "$PLUGINSDIR\wa$0.bmp" $AnimImg
+  ${NSD_SetStretchedImage} $mui.WelcomePage.Image "$PLUGINSDIR\wa$0.bmp" $AnimImg
   Pop $0
 FunctionEnd
 Function WelcomeAnimLeave
@@ -102,6 +102,7 @@ FunctionEnd
 !define MUI_FINISHPAGE_SHOWREADME ""
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(T_DEFAULT)"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION SetDefault
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishImgShow
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -138,6 +139,14 @@ FunctionEnd
 
 Function SetDefault
   ExecShell "open" "ms-settings:defaultapps?registeredAppMachine=PDF%20Reader%20by%20Paker"
+FunctionEnd
+
+; ekran końcowy: obraz skalowany do panelu (domyślnie MUI rozciąga go z niskiej rozdzielczości i jest rozmyty)
+Var FinImg
+Function FinishImgShow
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\fin.bmp" "welcome.bmp"
+  ${NSD_SetStretchedImage} $mui.FinishPage.Image "$PLUGINSDIR\fin.bmp" $FinImg
 FunctionEnd
 
 Section "Program" SecMain
