@@ -20,6 +20,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      # nowsze SDK z obrazu GitHuba (11.x) nie przywraca pakietów – trzymamy się SDK 8
+      - name: Przypięcie SDK .NET
+        shell: bash
+        run: echo '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}' > global.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -85,6 +89,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      # nowsze SDK z obrazu GitHuba (11.x) nie przywraca pakietów – trzymamy się SDK 10
+      - name: Przypięcie SDK .NET
+        shell: bash
+        run: echo '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -147,6 +155,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      # nowsze SDK z obrazu GitHuba (11.x) nie przywraca pakietów – trzymamy się SDK 8
+      - name: Przypięcie SDK .NET
+        shell: bash
+        run: echo '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}' > global.json
 
       - name: Numer wersji
         run: |
