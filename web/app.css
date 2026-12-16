@@ -189,7 +189,7 @@ body.night .pdfViewer .page canvas, body.night .thumb canvas { filter: invert(.9
 
 /* ── ekran startowy ── */
 #welcome {
-  position: fixed; inset: var(--bar-h) 0 0 0;
+  position: fixed; inset: var(--bar-h) 0 var(--paker-ad-h,0px) 0;
   display: flex; align-items: center; justify-content: center;
   padding: 20px; overflow: auto;
 }
@@ -329,7 +329,7 @@ dialog .chk { margin-top: 12px; font-size: 13px; }
   #navGroup #btnZoomOut, #navGroup #btnZoomIn, #navGroup #scaleSelect { display: none; }
   #pageNumber { width: 40px; }
   #tools {
-    top: auto; bottom: 0; left: 0; right: 0; transform: none;
+    top: auto; bottom: var(--paker-ad-h,0px); left: 0; right: 0; transform: none;
     border-radius: 0; border-width: 1px 0 0; box-shadow: none;
     justify-content: space-around; overflow-x: auto;
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
@@ -340,7 +340,7 @@ dialog .chk { margin-top: 12px; font-size: 13px; }
   #viewerContainer { padding-top: 0; padding-bottom: 70px; }
   #sidebar { position: absolute; inset: 0 auto 0 0; width: min(78vw, 300px); z-index: 16; box-shadow: var(--shadow); }
   #sidebar:not([hidden]) ~ #viewerContainer { left: 0; }
-  #welcome { inset: calc(var(--bar-h) + env(safe-area-inset-top)) 0 0 0; }
+  #welcome { inset: calc(var(--bar-h) + env(safe-area-inset-top)) 0 var(--paker-ad-h,0px) 0; }
   #welcome .card { border: 0; box-shadow: none; background: transparent; padding: 12px; }
   #findbar { padding: 6px; }
   #findInput { flex: 1; }

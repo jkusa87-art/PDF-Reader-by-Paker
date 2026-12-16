@@ -56,6 +56,9 @@ public class MainActivity : Activity
         s.SetSupportZoom(false);
         s.MediaPlaybackRequiresUserGesture = true;
         s.TextZoom = 100;
+#if PLAY_STORE
+        s.UserAgentString += " PakerPlay"; // baner pokazuje tylko programy ze Sklepu
+#endif
         _web.SetWebViewClient(new Client(this));
         _web.SetWebChromeClient(new WebChromeClient());
         _web.AddJavascriptInterface(new Bridge(this), "PakerHost");
