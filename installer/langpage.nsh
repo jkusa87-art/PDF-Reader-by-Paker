@@ -1,4 +1,4 @@
-; Wybór języka na osobnej stronie zaraz po ekranie powitalnym (w tym samym oknie instalatora).
+﻿; Wybór języka na osobnej stronie zaraz po ekranie powitalnym (w tym samym oknie instalatora).
 ; Zmiana języka + „Dalej” = ponowne uruchomienie instalatora z parametrem /LANG=<id>
 ; (po ponownym uruchomieniu strona języka jest pomijana).
 Var LpCombo

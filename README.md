@@ -95,3 +95,7 @@ Na Linuxie program korzysta z systemowej biblioteki WebKitGTK 4.1
 ## Licencja
 
 [GNU GPL v3](LICENSE.txt) – darmowy do każdego zastosowania, także w firmie, szkole i urzędzie. Nazwa i logo nie są objęte licencją – szczegóły w [NOTICE.md](NOTICE.md). Komponenty zewnętrzne: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+## Standard
+
+Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
