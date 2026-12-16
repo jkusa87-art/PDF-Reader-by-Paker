@@ -136,6 +136,7 @@ jobs:
           PAKER_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           bash scripts/fetch-pdfjs.sh
+          dotnet workload update
           dotnet workload install android
           echo "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
           V="${GITHUB_REF_NAME#v}"
