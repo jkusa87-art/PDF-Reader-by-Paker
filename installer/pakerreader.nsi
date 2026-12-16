@@ -115,8 +115,8 @@ FunctionEnd
 
 LangString T_WELCOME ${LANG_POLISH} "PDF Reader by Paker"
 LangString T_WELCOME ${LANG_ENGLISH} "PDF Reader by Paker"
-LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy czytnik plików PDF z rodziny programów Paker – bez reklam, bez konta i bez śledzenia.$\r$\n$\r$\nCzyta, wyszukuje i drukuje dokumenty, wypełnia formularze, pozwala zakreślać, dopisywać tekst i podpisywać.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
-LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free PDF reader from the Paker family of programs – no ads, no account and no tracking.$\r$\n$\r$\nIt reads, searches and prints documents, fills in forms, and lets you highlight, add text and sign.$\r$\n$\r$\nClick Next to continue."
+LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy czytnik plików PDF z rodziny programów Paker – bez konta.$\r$\n$\r$\nCzyta, wyszukuje i drukuje dokumenty, wypełnia formularze, pozwala zakreślać, dopisywać tekst i podpisywać.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
+LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free PDF reader from the Paker family of programs – no account needed.$\r$\n$\r$\nIt reads, searches and prints documents, fills in forms, and lets you highlight, add text and sign.$\r$\n$\r$\nClick Next to continue."
 LangString T_FINISH ${LANG_POLISH} "Gotowe"
 LangString T_FINISH ${LANG_ENGLISH} "Done"
 LangString T_FINISH_TEXT ${LANG_POLISH} "PDF Reader by Paker jest zainstalowany.$\r$\n$\r$\nAby pliki PDF otwierały się nim po dwukliku, zaznacz poniżej „Ustaw jako domyślny program do PDF” i wybierz go w oknie Ustawień Windows."
@@ -129,8 +129,8 @@ LangString T_TYPE ${LANG_POLISH} "Dokument PDF"
 LangString T_TYPE ${LANG_ENGLISH} "PDF document"
 LangString M_X64 ${LANG_POLISH} "Ten program wymaga 64-bitowego Windows 10 lub 11."
 LangString M_X64 ${LANG_ENGLISH} "This program requires 64-bit Windows 10 or 11."
-LangString M_SHORTCUT ${LANG_POLISH} "Darmowy czytnik PDF bez reklam"
-LangString M_SHORTCUT ${LANG_ENGLISH} "Free PDF reader without ads"
+LangString M_SHORTCUT ${LANG_POLISH} "Darmowy czytnik PDF"
+LangString M_SHORTCUT ${LANG_ENGLISH} "Free PDF reader"
 
 ; Uruchomienie programu na koncie użytkownika (bez uprawnień administratora) – przez Eksploratora.
 Function RunAsUser

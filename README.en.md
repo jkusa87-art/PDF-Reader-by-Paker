@@ -2,7 +2,7 @@
 
 <h1 align="center">PDF Reader by Paker</h1>
 
-<p align="center"><b>A free PDF reader without ads – for computers and phones.</b><br>
+<p align="center"><b>A free PDF reader – for computers and phones.</b><br>
 Part of the <a href="https://github.com/jkusa87-art/Paker">Paker</a> family of programs.<br>
 <a href="README.md">Wersja polska</a></p>
 
@@ -32,7 +32,7 @@ Portable version, `.deb` and `tar.gz`: see the [releases page](https://github.co
 App stores are full of “PDF readers” that bombard you with ads, ask for an account, or want a paid
 subscription just to sign a document. **PDF Reader by Paker** does the same for free:
 
-- **no ads**, no account, no tracking, your files never leave your device,
+- **free**, no account, your files never leave your device,
 - **free for everyone** – including companies, schools and public offices,
 - the same look and features on Windows, Android and Linux.
 

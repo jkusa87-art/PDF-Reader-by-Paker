@@ -36,9 +36,9 @@ Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libnotify4
 Installed-Size: $SIZE
 Maintainer: Jacek Kusa <j.kusa87@gmail.com>
 Homepage: https://github.com/jkusa87-art/PDF-Reader-by-Paker
-Description: PDF Reader by Paker - free PDF reader without ads
+Description: PDF Reader by Paker - free PDF reader
  Reads, searches and prints PDF files, fills in forms and lets you
- highlight, add text and sign documents. No ads, no account, no tracking.
+ highlight, add text and sign documents. No account needed.
 CTRL
 cat > "$D/DEBIAN/postinst" <<'POST'
 #!/bin/sh

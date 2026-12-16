@@ -13,6 +13,6 @@ PDF Reader by Paker **nie zbiera, nie wysyła i nie udostępnia żadnych danych*
 # Privacy policy – PDF Reader by Paker
 
 PDF Reader by Paker **does not collect, send or share any data**. PDF files are opened and saved only on your
-device. There are no ads, no analytics, no tracking and no account. Saved signatures, settings and the recent
+device. There are no analytics and no account. The app may show a banner promoting other Paker apps. Saved signatures, settings and the recent
 files list are stored locally only. The only network connection is a once-a-day check on GitHub for a new version
 (not in the Microsoft Store and Google Play versions, which are updated by the store).
