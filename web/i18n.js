@@ -5,14 +5,15 @@ export const NAMES = { pl: "Polski", en: "English", de: "Deutsch", fr: "Françai
 
 const T = {
   pl: {
+    appName: "Czytnik PDF by Paker", appShort: "Czytnik PDF",
     sidebar: "Miniatury stron i spis treści", open: "Otwórz", save: "Zapisz", saveAs: "Zapisz jako…", print: "Drukuj", share: "Udostępnij",
     prevPage: "Poprzednia strona", nextPage: "Następna strona", zoomOut: "Pomniejsz", zoomIn: "Powiększ", zoom: "Powiększenie",
     zoomAuto: "Automatycznie", zoomWidth: "Do szerokości", zoomFit: "Cała strona", zoomActual: "Rzeczywisty rozmiar",
     find: "Szukaj w dokumencie (Ctrl+F)", findPrev: "Poprzednie wystąpienie", findNext: "Następne wystąpienie", close: "Zamknij",
     findPlaceholder: "Szukaj w dokumencie…", matchCase: "Wielkość liter", wholeWords: "Całe słowa", notFound: "Nie znaleziono",
     matchCount: "{c} z {t}", matchMany: "ponad {t}",
-    merge: "Połącz z innymi PDF", mergeHint: "Otwiera „Print to PDF by Paker”, w którym dołożysz kolejne pliki PDF i zdjęcia.",
-    mergeMissing: "Do łączenia plików potrzebny jest darmowy program „Print to PDF by Paker”. Otworzyć stronę pobierania?",
+    merge: "Połącz z innymi PDF", mergeHint: "Otwiera „Drukuj do PDF by Paker”, w którym dołożysz kolejne pliki PDF i zdjęcia.",
+    mergeMissing: "Do łączenia plików potrzebny jest darmowy program „Drukuj do PDF by Paker”. Otworzyć stronę pobierania?",
     more: "Więcej", toolSelect: "Zaznaczanie tekstu i wypełnianie formularzy", toolHand: "Przesuwanie strony (rączka)",
     toolHighlight: "Zakreślacz – zaznacz tekst, aby go podświetlić", toolText: "Dodaj tekst – kliknij w miejscu na stronie",
     toolDraw: "Rysowanie odręczne", toolImage: "Wstaw obraz", toolSign: "Podpis odręczny",
@@ -50,13 +51,14 @@ const T = {
     updateTitle: "Nowa wersja: {v}", updateText: "Masz wersję {c}. Nowa wersja jest gotowa do pobrania.", later: "Później", download: "Pobierz",
     updateNow: "Zaktualizuj", skipVersion: "Pomiń tę wersję", updDownloading: "Pobieranie… {p}%", updCancel: "Przerwij",
     updInstalling: "Instalowanie… Program uruchomi się ponownie.", updHanded: "Gotowe – dokończ instalację w oknie systemu.",
-    updPermission: "Włącz „Zezwalaj z tego źródła” dla PDF Reader by Paker, wróć i kliknij „Zaktualizuj” jeszcze raz.",
+    updPermission: "Włącz „Zezwalaj z tego źródła” dla aplikacji „Czytnik PDF by Paker”, wróć i kliknij „Zaktualizuj” jeszcze raz.",
     updError: "Nie udało się pobrać aktualizacji: {e}", upToDate: "Masz najnowszą wersję ({v}).", upToDateStore: "Aktualizacje instaluje Sklep Google Play.",
     updFailed: "Nie udało się sprawdzić aktualizacji (brak internetu?).", updChecking: "Sprawdzanie aktualizacji…",
     checkUpdate: "Sprawdź aktualizacje", autoUpdate: "Automatycznie sprawdzaj aktualizacje",
     github: "Strona programu", feedback: "Wyślij opinię / zgłoś błąd",
   },
   en: {
+    appName: "PDF Reader by Paker", appShort: "PDF Reader",
     sidebar: "Page thumbnails and outline", open: "Open", save: "Save", saveAs: "Save as…", print: "Print", share: "Share",
     prevPage: "Previous page", nextPage: "Next page", zoomOut: "Zoom out", zoomIn: "Zoom in", zoom: "Zoom",
     zoomAuto: "Automatic", zoomWidth: "Page width", zoomFit: "Whole page", zoomActual: "Actual size",

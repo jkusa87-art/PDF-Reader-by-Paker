@@ -1,6 +1,19 @@
 [Desktop Entry]
 Type=Application
 Name=PDF Reader by Paker
+Name[pl]=Czytnik PDF by Paker
+Name[de]=PDF-Leser by Paker
+Name[fr]=Lecteur PDF by Paker
+Name[es]=Lector de PDF by Paker
+Name[it]=Lettore PDF by Paker
+Name[pt]=Leitor de PDF by Paker
+Name[nl]=PDF-lezer by Paker
+Name[cs]=Čtečka PDF by Paker
+Name[sk]=Čítačka PDF by Paker
+Name[uk]=Переглядач PDF by Paker
+Name[ru]=Просмотрщик PDF by Paker
+Name[tr]=PDF Okuyucu by Paker
+Name[zh]=PDF 阅读器 by Paker
 GenericName=PDF Reader
 GenericName[pl]=Czytnik PDF
 Comment=Free PDF reader – read, search, print, fill in forms, sign
