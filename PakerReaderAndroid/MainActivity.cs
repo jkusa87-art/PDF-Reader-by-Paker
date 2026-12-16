@@ -18,7 +18,7 @@ using Uri = Android.Net.Uri;
 
 namespace PakerReader.Droid;
 
-[Activity(Label = "PDF Reader by Paker", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
+[Activity(Label = "@string/app_name", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
     Theme = "@style/ReaderTheme",
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
                            ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |

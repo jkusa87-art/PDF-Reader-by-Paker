@@ -103,7 +103,7 @@ function setDirty(v) {
 function updateTitle() {
   const name = doc.name || "";
   $("docTitle").textContent = name;
-  const title = (dirty ? "• " : "") + (name ? name + " – " : "") + "PDF Reader by Paker";
+  const title = (dirty ? "• " : "") + (name ? name + " – " : "") + t("appName");
   document.title = title;
   host.send({ cmd: "title", title });
 }

@@ -16,8 +16,10 @@
   var os = /; wv\)/.test(ua) ? 'android'
     : tauri || hostSend || /Electron/.test(ua) ? (/Windows/.test(ua) ? 'windows' : 'linux') : 'web';
   var store_ = /PakerPlay/.test(ua); /* wydanie ze Sklepu Google Play: tylko pozycje dostępne w Sklepie */
-  var pl = function () { return (document.documentElement.lang || 'pl').indexOf('pl') === 0; };
-  var tx = function (v) { return !v ? '' : typeof v === 'string' ? v : v[pl() ? 'pl' : 'en'] || v.en || v.pl || ''; };
+  /* język strony (14 języków), a gdy go nie ma na liście – angielski */
+  var SEE = { pl: 'Zobacz', en: 'Open', de: 'Ansehen', fr: 'Voir', es: 'Ver', it: 'Vedi', pt: 'Ver', nl: 'Bekijken', cs: 'Zobrazit', sk: 'Zobraziť', uk: 'Переглянути', ru: 'Открыть', tr: 'Gör', zh: '查看' };
+  var lang = function () { var l = (document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0]; return SEE[l] ? l : 'en'; };
+  var tx = function (v) { return !v ? '' : typeof v === 'string' ? v : v[lang()] || v.en || v.pl || ''; };
   var https = function (u) { return /^https:\/\//.test(u || '') ? u : ''; };
 
   /* ikony wbudowane: widać je bez internetu */
@@ -35,14 +37,14 @@
 
   /* lista wbudowana – gdy nie ma internetu (albo program nie ma do niego dostępu) */
   var FALLBACK = [
-    ['paker', 'Paker by Paker', 'spakuje wszystko', 'packs everything'],
-    ['pdf-reader', 'PDF Reader by Paker', 'czyta każdy PDF', 'reads any PDF'],
-    ['office', 'Office by Paker', 'napisze, policzy i pokaże', 'writes, calculates and presents'],
-    ['pdf-editor', 'PDF Editor by Paker', 'przerobi każdy PDF', 'reworks every PDF'],
-    ['qr', 'QR by Paker', 'zeskanuje i zrobi każdy kod', 'scans and makes every code'],
-    ['hardcheck', 'HardCheck by Paker', 'sprawdzi sprzęt przed zakupem', 'checks hardware before you buy']
+    ['paker', {"pl": "Paker by Paker", "en": "Paker by Paker", "de": "Paker by Paker", "fr": "Paker by Paker", "es": "Paker by Paker", "it": "Paker by Paker", "pt": "Paker by Paker", "nl": "Paker by Paker", "cs": "Paker by Paker", "sk": "Paker by Paker", "uk": "Paker by Paker", "ru": "Paker by Paker", "tr": "Paker by Paker", "zh": "Paker by Paker"}, {"pl": "spakuje wszystko", "en": "packs everything", "de": "packt alles", "fr": "compresse tout", "es": "lo comprime todo", "it": "comprime tutto", "pt": "compacta tudo", "nl": "pakt alles in", "cs": "zabalí cokoli", "sk": "zabalí čokoľvek", "uk": "запакує все", "ru": "упакует всё", "tr": "her şeyi paketler", "zh": "什么都能打包"}],
+    ['pdf-reader', {"pl": "Czytnik PDF by Paker", "en": "PDF Reader by Paker", "de": "PDF-Leser by Paker", "fr": "Lecteur PDF by Paker", "es": "Lector de PDF by Paker", "it": "Lettore PDF by Paker", "pt": "Leitor de PDF by Paker", "nl": "PDF-lezer by Paker", "cs": "Čtečka PDF by Paker", "sk": "Čítačka PDF by Paker", "uk": "Переглядач PDF by Paker", "ru": "Просмотрщик PDF by Paker", "tr": "PDF Okuyucu by Paker", "zh": "PDF 阅读器 by Paker"}, {"pl": "czyta każdy PDF", "en": "reads any PDF", "de": "liest jedes PDF", "fr": "lit tous les PDF", "es": "lee cualquier PDF", "it": "legge ogni PDF", "pt": "lê qualquer PDF", "nl": "leest elke pdf", "cs": "přečte každé PDF", "sk": "prečíta každé PDF", "uk": "відкриє будь-який PDF", "ru": "откроет любой PDF", "tr": "her PDF’i okur", "zh": "打开任何 PDF"}],
+    ['office', {"pl": "Office by Paker", "en": "Office by Paker", "de": "Office by Paker", "fr": "Office by Paker", "es": "Office by Paker", "it": "Office by Paker", "pt": "Office by Paker", "nl": "Office by Paker", "cs": "Office by Paker", "sk": "Office by Paker", "uk": "Office by Paker", "ru": "Office by Paker", "tr": "Office by Paker", "zh": "Office by Paker"}, {"pl": "napisze, policzy i pokaże", "en": "writes, calculates and presents", "de": "schreibt, rechnet und präsentiert", "fr": "écrit, calcule et présente", "es": "escribe, calcula y presenta", "it": "scrive, calcola e presenta", "pt": "escreve, calcula e apresenta", "nl": "schrijft, rekent en presenteert", "cs": "napíše, spočítá a odprezentuje", "sk": "napíše, vypočíta a odprezentuje", "uk": "напише, порахує й покаже", "ru": "напишет, посчитает и покажет", "tr": "yazar, hesaplar ve sunar", "zh": "写作、计算、演示"}],
+    ['pdf-editor', {"pl": "Edytor PDF by Paker", "en": "PDF Editor by Paker", "de": "PDF-Editor by Paker", "fr": "Éditeur PDF by Paker", "es": "Editor de PDF by Paker", "it": "Editor PDF by Paker", "pt": "Editor de PDF by Paker", "nl": "PDF-editor by Paker", "cs": "Editor PDF by Paker", "sk": "Editor PDF by Paker", "uk": "Редактор PDF by Paker", "ru": "Редактор PDF by Paker", "tr": "PDF Düzenleyici by Paker", "zh": "PDF 编辑器 by Paker"}, {"pl": "przerobi każdy PDF", "en": "reworks every PDF", "de": "bearbeitet jedes PDF", "fr": "retouche tous les PDF", "es": "transforma cualquier PDF", "it": "rielabora ogni PDF", "pt": "refaz qualquer PDF", "nl": "bewerkt elke pdf", "cs": "předělá každé PDF", "sk": "prerobí každé PDF", "uk": "перероблює будь-який PDF", "ru": "переделает любой PDF", "tr": "her PDF’i yeniden düzenler", "zh": "改造任何 PDF"}],
+    ['qr', {"pl": "QR Skaner i Generator by Paker", "en": "QR Scanner and Generator by Paker", "de": "QR-Scanner und -Generator by Paker", "fr": "Scanner et générateur QR by Paker", "es": "Escáner y generador QR by Paker", "it": "Scanner e generatore QR by Paker", "pt": "Leitor e gerador de QR by Paker", "nl": "QR-scanner en -generator by Paker", "cs": "Skener a generátor QR by Paker", "sk": "Skener a generátor QR by Paker", "uk": "Сканер і генератор QR by Paker", "ru": "Сканер и генератор QR by Paker", "tr": "QR Tarayıcı ve Oluşturucu by Paker", "zh": "二维码扫描与生成 by Paker"}, {"pl": "zeskanuje i zrobi każdy kod", "en": "scans and makes every code", "de": "scannt und erstellt jeden Code", "fr": "scanne et crée tous les codes", "es": "escanea y crea cualquier código", "it": "scansiona e crea ogni codice", "pt": "lê e cria qualquer código", "nl": "scant en maakt elke code", "cs": "naskenuje a vytvoří každý kód", "sk": "naskenuje a vytvorí každý kód", "uk": "зчитає та створить будь-який код", "ru": "считает и создаст любой код", "tr": "her kodu tarar ve oluşturur", "zh": "扫描并生成任何二维码"}],
+    ['hardcheck', {"pl": "HardCheck by Paker", "en": "HardCheck by Paker", "de": "HardCheck by Paker", "fr": "HardCheck by Paker", "es": "HardCheck by Paker", "it": "HardCheck by Paker", "pt": "HardCheck by Paker", "nl": "HardCheck by Paker", "cs": "HardCheck by Paker", "sk": "HardCheck by Paker", "uk": "HardCheck by Paker", "ru": "HardCheck by Paker", "tr": "HardCheck by Paker", "zh": "HardCheck by Paker"}, {"pl": "sprawdzi sprzęt przed zakupem", "en": "checks hardware before you buy", "de": "prüft Hardware vor dem Kauf", "fr": "vérifie le matériel avant l’achat", "es": "revisa el hardware antes de comprar", "it": "controlla l’hardware prima dell’acquisto", "pt": "verifica o hardware antes da compra", "nl": "controleert hardware vóór aankoop", "cs": "prověří hardware před koupí", "sk": "preverí hardvér pred kúpou", "uk": "перевірить обладнання перед покупкою", "ru": "проверит железо перед покупкой", "tr": "satın almadan önce donanımı kontrol eder", "zh": "购买前检查硬件"}]
   ].filter(function (a) { return a[0] !== me; }).map(function (a) {
-    return { id: a[0], title: a[1], text: { pl: a[2], en: a[3] }, url: SITE };
+    return { id: a[0], title: a[1], text: a[2], url: SITE };
   });
 
   /* obrazki tylko z naszej strony; ścieżki w banners.json są względne */
@@ -59,7 +61,7 @@
       if (store_) return !!b.play;
       return !b.platforms || b.platforms.indexOf(os) >= 0;
     }).map(function (b) {
-      return { id: b.id, title: b.title, text: b.text, icon: b.icon, image: b.image, url: store_ ? b.play : b.url };
+      return { id: b.id, title: b.titles || b.title, text: b.text, icon: b.icon, image: b.image, url: store_ ? b.play : b.url };
     }); /* pusta lista w pliku = banera nie ma */
   }
 
@@ -130,7 +132,7 @@
         img.src = src;
         bar.appendChild(img);
       }
-      [['b', tx(it.title)], ['span', tx(it.text)], ['em', pl() ? 'Zobacz' : 'Open']].forEach(function (p) {
+      [['b', tx(it.title)], ['span', tx(it.text)], ['em', SEE[lang()]]].forEach(function (p) {
         var el = document.createElement(p[0]);
         el.textContent = p[1];
         bar.appendChild(el);
