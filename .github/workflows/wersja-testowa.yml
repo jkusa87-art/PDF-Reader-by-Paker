@@ -112,6 +112,7 @@ jobs:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PAKER_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          dotnet workload update
           dotnet workload install android
           IFS=. read -r MA MI PA <<< "$VERSION"
           CODE=$((MA*10000 + MI*100 + ${PA:-0}))
