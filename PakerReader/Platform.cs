@@ -112,7 +112,7 @@ internal static class Platform
         using (var cap = Registry.CurrentUser.CreateSubKey(@"Software\Paker\PDFReader\Capabilities"))
         {
             cap.SetValue("ApplicationName", "PDF Reader by Paker");
-            cap.SetValue("ApplicationDescription", "Darmowy czytnik PDF bez reklam / Free ad-free PDF reader");
+            cap.SetValue("ApplicationDescription", "Darmowy czytnik PDF / Free PDF reader");
             cap.SetValue("ApplicationIcon", $"\"{exe}\",0");
             using var fa = cap.CreateSubKey("FileAssociations");
             fa.SetValue(".pdf", prog);

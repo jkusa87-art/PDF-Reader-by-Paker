@@ -2,7 +2,7 @@
 
 <h1 align="center">PDF Reader by Paker</h1>
 
-<p align="center"><b>Darmowy czytnik PDF bez reklam – na komputer i telefon.</b><br>
+<p align="center"><b>Darmowy czytnik PDF – na komputer i telefon.</b><br>
 Z rodziny programów <a href="https://github.com/jkusa87-art/Paker">Paker</a>.<br>
 <a href="README.en.md">English version</a></p>
 
@@ -32,7 +32,7 @@ Wersja przenośna, paczka `.deb` i `tar.gz` – na stronie [wydań](https://gith
 W sklepach z aplikacjami jest mnóstwo „czytników PDF”, które zasypują reklamami, proszą o konto albo
 o płatną subskrypcję, żeby podpisać dokument. **PDF Reader by Paker** robi to samo za darmo:
 
-- **bez reklam**, bez konta, bez śledzenia, bez wysyłania plików do internetu,
+- **za darmo**, bez konta, bez wysyłania plików do internetu,
 - **za darmo dla wszystkich** – także dla firm, szkół i urzędów,
 - ten sam wygląd i te same funkcje na Windows, Androidzie i Linuxie.
 
