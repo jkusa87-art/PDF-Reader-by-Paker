@@ -109,8 +109,8 @@ FunctionEnd
 !insertmacro MUI_UNPAGE_INSTFILES
 
 !define LP_FULL
-!insertmacro MUI_LANGUAGE "Polish"
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Polish"
 !insertmacro MUI_LANGUAGE "German"
 !insertmacro MUI_LANGUAGE "French"
 !insertmacro MUI_LANGUAGE "Spanish"
