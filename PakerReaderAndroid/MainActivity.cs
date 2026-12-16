@@ -124,6 +124,7 @@ public class MainActivity : Activity
         {
             switch ((string?)m["cmd"])
             {
+                case "settings": Lang.Set((string?)m["lang"] ?? ""); break;
                 case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
 #if PLAY_STORE
                 case "checkUpdate": Send(new JsonObject { ["event"] = "upToDate", ["store"] = true }); break;
@@ -303,7 +304,7 @@ public class MainActivity : Activity
     {
         try
         {
-            using (var os = ContentResolver!.OpenOutputStream(uri, "wt") ?? throw new IOException("Nie można zapisać pliku"))
+            using (var os = ContentResolver!.OpenOutputStream(uri, "wt") ?? throw new IOException(Lang.T("Nie można zapisać pliku")))
                 os.Write(data);
             string name = DisplayName(uri);
             Recent.Add(this, uri.ToString()!, name);
@@ -603,7 +604,7 @@ internal static class Updater
             {
                 await using var fs = File.OpenRead(file.AbsolutePath);
                 if (!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fs)).Equals(r.Sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("Suma kontrolna się nie zgadza – plik jest uszkodzony.");
+                    throw new IOException(Lang.T("Suma kontrolna się nie zgadza – plik jest uszkodzony."));
             }
             send(new JsonObject { ["event"] = "updateHandedOff" });
             var uri = FileProvider.GetUriForFile(a, a.PackageName + ".files", file);

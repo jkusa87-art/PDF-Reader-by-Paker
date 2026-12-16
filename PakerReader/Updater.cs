@@ -177,7 +177,7 @@ internal static class Updater
             {
                 await using var fs = File.OpenRead(file);
                 if (!Convert.ToHexString(await SHA256.HashDataAsync(fs)).Equals(asset.Sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new IOException(Lang.T("Suma kontrolna się nie zgadza – plik jest uszkodzony.", "Checksum mismatch – the file is damaged."));
+                    throw new IOException(Lang.T("Suma kontrolna się nie zgadza – plik jest uszkodzony."));
             }
 
             switch (kind)

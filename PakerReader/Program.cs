@@ -98,6 +98,7 @@ internal sealed class ReaderWindow
         {
             switch (cmd)
             {
+                case "settings": Lang.Set((string?)m["lang"] ?? ""); break;
                 case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
                 case "checkUpdate": _ = Updater.CheckAsync(Send, manual: true); break;
                 case "updateInstall": _ = InstallUpdate(); break;
@@ -185,8 +186,8 @@ internal sealed class ReaderWindow
     private async Task OpenDialog()
     {
         string dir = AppSettings.LastFolder;
-        var files = await _win.ShowOpenFileAsync(Lang.T("Otwórz plik PDF", "Open PDF file"), dir, false,
-            new[] { (Lang.T("Pliki PDF", "PDF files"), new[] { "*.pdf" }), (Lang.T("Wszystkie pliki", "All files"), new[] { "*.*" }) });
+        var files = await _win.ShowOpenFileAsync(Lang.T("Otwórz plik PDF"), dir, false,
+            new[] { (Lang.T("Pliki PDF"), new[] { "*.pdf" }), (Lang.T("Wszystkie pliki"), new[] { "*.*" }) });
         var f = files?.FirstOrDefault();
         if (string.IsNullOrEmpty(f)) return;
         AppSettings.LastFolder = Path.GetDirectoryName(f) ?? dir;
@@ -220,8 +221,8 @@ internal sealed class ReaderWindow
         {
             string dir = !string.IsNullOrEmpty(path) ? Path.GetDirectoryName(path)! : AppSettings.LastFolder;
             string suggested = Path.Combine(dir, name);
-            path = await _win.ShowSaveFileAsync(Lang.T("Zapisz plik PDF", "Save PDF file"), suggested,
-                new[] { (Lang.T("Pliki PDF", "PDF files"), new[] { "*.pdf" }) });
+            path = await _win.ShowSaveFileAsync(Lang.T("Zapisz plik PDF"), suggested,
+                new[] { (Lang.T("Pliki PDF"), new[] { "*.pdf" }) });
             if (string.IsNullOrEmpty(path))
             {
                 _win.Invoke(() => Send(new JsonObject { ["event"] = "saveCancelled" }));

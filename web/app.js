@@ -1,6 +1,6 @@
 // PDF Reader by Paker – główna logika przeglądarki (wspólna dla Windows, Linuxa i Androida)
 import * as pdfjsLib from "./pdfjs/pdf.min.mjs";
-import { t, setLang, detectLang, getLang, translatePage } from "./i18n.js";
+import { t, setLang, detectLang, getLang, translatePage, NAMES } from "./i18n.js";
 import { host } from "./bridge.js";
 import { askSignature } from "./signature.js";
 
@@ -30,6 +30,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme
 applyTheme();
 setLang(detectLang(settings.lang));
 translatePage();
+for (const [code, name] of Object.entries(NAMES)) $("setLang").add(new Option(name, code));
 $("findInput").placeholder = t("findPlaceholder");
 body.classList.toggle("night", !!settings.night);
 $("nightCheck").classList.toggle("on", !!settings.night);
@@ -41,7 +42,7 @@ const container = $("viewerContainer");
 const eventBus = new EventBus();
 const linkService = new PDFLinkService({ eventBus, externalLinkTarget: 2 /* nowe okno */ });
 const findController = new PDFFindController({ eventBus, linkService });
-const l10n = new GenericL10n(getLang() === "pl" ? "pl" : "en-us");
+const l10n = new GenericL10n(getLang() === "en" ? "en-us" : getLang());
 const pdfViewer = new PDFViewer({
   container,
   viewer: $("viewer"),
@@ -854,6 +855,7 @@ $("setLang").onchange = e => {
   $("findInput").placeholder = t("findPlaceholder");
   renderRecent();
   host.send({ cmd: "settings", lang: getLang() });
+  // silnik pdf.js wczytuje swoje teksty przy starcie – nowy język pokaże się w nim po ponownym otwarciu programu
 };
 $("setDefaultBtn").onclick = $("btnDefault").onclick = () => host.send({ cmd: "setDefault" });
 
@@ -997,6 +999,8 @@ if (!host.connected) {
 window.addEventListener("beforeunload", e => { if (dirty && !host.connected) { e.preventDefault(); e.returnValue = ""; } });
 
 updateTitle();
+host.send({ cmd: "settings", lang: getLang() });
+host.send({ cmd: "settings", lang: getLang() });
 host.send({ cmd: "ready", autoUpdate: settings.autoUpdate });
 
 // do testów automatycznych
