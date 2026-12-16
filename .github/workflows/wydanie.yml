@@ -7,6 +7,12 @@ name: Wydanie
 on:
   push:
     tags: ['v*']
+    branches: ['wydaj-*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Znacznik wydania (np. v1.0.0); powstanie przy publikacji'
+        required: true
 
 permissions:
   contents: write
@@ -15,6 +21,11 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
+      - name: Znacznik wydania
+        shell: bash
+        run: |
+          T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          echo "TAG=$T" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
@@ -29,7 +40,7 @@ jobs:
 
       - name: Numer wersji z tagu
         shell: bash
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+        run: echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
 
       - name: Silnik pdf.js
         shell: bash
@@ -74,7 +85,7 @@ jobs:
         shell: bash
         run: |
           cp "installer/PakerReader-Setup-${VERSION}.exe" PDFReader-Windows.exe
-          B="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          B="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
           {
             echo "## Szybkie pobieranie / Quick download"
             echo
@@ -91,6 +102,7 @@ jobs:
       - name: Publikacja wydania
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
           name: PDF Reader by Paker ${{ env.VERSION }}
           body_path: release-body.md
           generate_release_notes: true
@@ -104,6 +116,11 @@ jobs:
     needs: windows
     runs-on: ubuntu-latest
     steps:
+      - name: Znacznik wydania
+        shell: bash
+        run: |
+          T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          echo "TAG=$T" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
 
       - name: Czy jest klucz do podpisu?
@@ -139,7 +156,7 @@ jobs:
           dotnet workload update
           dotnet workload install android
           echo "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
-          V="${GITHUB_REF_NAME#v}"
+          V="${TAG#v}"
           IFS=. read -r MA MI PA <<< "$V"
           CODE=$((MA*10000 + MI*100 + ${PA:-0}))
           dotnet publish PakerReaderAndroid/PakerReaderAndroid.csproj -c Release -o apk \
@@ -158,13 +175,14 @@ jobs:
         if: steps.key.outputs.ok == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
           files: PDFReader-*.apk
 
       - name: Wersja do Sklepu Google Play (artefakt)
         if: steps.key.outputs.ok == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: PDFReader-GooglePlay-${{ env.VERSION || github.ref_name }}
+          name: PDFReader-GooglePlay-${{ env.VERSION || env.TAG }}
           path: sklep-play/*
           retention-days: 30
 
@@ -172,6 +190,11 @@ jobs:
     needs: windows
     runs-on: ubuntu-24.04
     steps:
+      - name: Znacznik wydania
+        shell: bash
+        run: |
+          T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          echo "TAG=$T" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
@@ -185,12 +208,13 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q libfuse2
           bash scripts/fetch-pdfjs.sh
-          bash packaging/linux/build-linux.sh "${GITHUB_REF_NAME#v}"
+          bash packaging/linux/build-linux.sh "${TAG#v}"
           cp dist-linux/PDFReader-*-x86_64.AppImage dist-linux/PDFReader-Linux.AppImage
 
       - name: Dodanie paczek Linux do wydania
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
           files: |
             dist-linux/PDFReader-Linux.AppImage
             dist-linux/PDFReader-*-x86_64.AppImage
