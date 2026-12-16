@@ -47,7 +47,7 @@ subscription just to sign a document. **PDF Reader by Paker** does the same for 
 - 🔒 password-protected files
 - 🧩 **Combine with other PDFs** – on Windows, one click hands the document over to
   [Print to PDF by Paker](https://github.com/jkusa87-art/Print-to-PDF-by-Paker)
-- 🌗 light and dark theme, Polish and English
+- 🌗 light and dark theme, 14 languages
 - ⭐ can be your default PDF program
 
 ## Feedback, bugs, ideas

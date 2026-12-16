@@ -147,14 +147,6 @@ internal static class Platform
     }
 }
 
-/// <summary>Teksty okien systemowych (otwórz/zapisz) w języku systemu.</summary>
-internal static class Lang
-{
-    private static readonly bool Pl = CultureInfo.CurrentUICulture.Name.StartsWith("pl", StringComparison.OrdinalIgnoreCase)
-        || (Environment.GetEnvironmentVariable("LANG") ?? "").StartsWith("pl", StringComparison.OrdinalIgnoreCase);
-    public static string T(string pl, string en) => Pl ? pl : en;
-}
-
 /// <summary>Ustawienia programu (rozmiar okna, ostatni folder) w pliku JSON.</summary>
 internal static class AppSettings
 {

@@ -1,4 +1,8 @@
-// PDF Reader by Paker – teksty interfejsu (PL/EN)
+// PDF Reader by Paker – teksty interfejsu (14 języków)
+import { CODES, MORE } from "./i18n-more.js";
+
+export const NAMES = { pl: "Polski", en: "English", de: "Deutsch", fr: "Français", es: "Español", it: "Italiano", pt: "Português", nl: "Nederlands", cs: "Čeština", sk: "Slovenčina", uk: "Українська", ru: "Русский", tr: "Türkçe", zh: "中文" };
+
 const T = {
   pl: {
     sidebar: "Miniatury stron i spis treści", open: "Otwórz", save: "Zapisz", saveAs: "Zapisz jako…", print: "Drukuj", share: "Udostępnij",
@@ -106,12 +110,19 @@ const T = {
   },
 };
 
+CODES.forEach((c, i) => { T[c] = Object.fromEntries(Object.entries(MORE).map(([k, v]) => [k, v[i]])); });
+
 let lang = "pl";
 
+// Język: wybrany ręcznie, inaczej systemowy, a gdy go nie ma na liście – angielski.
 export function detectLang(setting) {
-  if (setting === "pl" || setting === "en") return setting;
-  const l = (navigator.languages?.[0] || navigator.language || "pl").toLowerCase();
-  return l.startsWith("pl") ? "pl" : "en";
+  if (NAMES[setting]) return setting;
+  const list = navigator.languages?.length ? navigator.languages : [navigator.language || "en"];
+  for (const tag of list) {
+    const c = String(tag).toLowerCase().split(/[-_]/)[0];
+    if (NAMES[c]) return c;
+  }
+  return "en";
 }
 
 export function setLang(l) {
