@@ -47,7 +47,7 @@ o płatną subskrypcję, żeby podpisać dokument. **PDF Reader by Paker** robi 
 - 🔒 pliki chronione hasłem
 - 🧩 **Połącz z innymi PDF** – na Windows jednym kliknięciem przekazuje dokument do
   [Print to PDF by Paker](https://github.com/jkusa87-art/Print-to-PDF-by-Paker)
-- 🌗 jasny i ciemny motyw, język polski i angielski
+- 🌗 jasny i ciemny motyw, 14 języków
 - ⭐ może być domyślnym programem do PDF (dwuklik otwiera plik)
 
 ## Opinie, błędy, pomysły
