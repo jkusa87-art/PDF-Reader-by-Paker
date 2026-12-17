@@ -5,6 +5,7 @@ using Android.Content.PM;
 using Android.OS;
 using Android.Print;
 using Android.Provider;
+using Android.Speech.Tts;
 using Android.Views;
 using Android.Webkit;
 using Java.Interop;
@@ -31,7 +32,7 @@ namespace PakerReader.Droid;
 public class MainActivity : Activity
 {
     private const string Origin = "https://appassets.androidplatform.net";
-    private const int ReqOpen = 1, ReqSave = 2;
+    private const int ReqOpen = 1, ReqSave = 2, ReqSaveFile = 3;
 
     private WebView _web = null!;
     private bool _ready, _dirty;
@@ -40,6 +41,11 @@ public class MainActivity : Activity
     private readonly Dictionary<string, Uri> _docs = new();
     private byte[]? _pendingSave;
     private string _pendingSaveName = "dokument.pdf";
+    private byte[]? _pendingFile;
+    private string _pendingFileName = "plik";
+    private TextToSpeech? _tts;
+    private bool _ttsReady;
+    private (string text, string lang)? _ttsPending;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -70,7 +76,8 @@ public class MainActivity : Activity
         SystemUi.HandleBack(this, GoBack);
 
         _pendingIntent = Intent;
-        _web.LoadUrl(Origin + "/web/index.html");
+        bool withFile = Intent != null && (Intent.Action == Intent.ActionView || Intent.Action == Intent.ActionSend);
+        _web.LoadUrl(Origin + "/web/index.html" + (withFile ? "?open=1" : ""));
     }
 
     protected override void OnNewIntent(Intent? intent)
@@ -144,6 +151,10 @@ public class MainActivity : Activity
                 case "dirty": _dirty = (bool?)m["value"] ?? false; break;
                 case "link": OpenLink((string)m["url"]!); break;
                 case "closeConfirmed": _dirty = false; Finish(); break;
+                case "fullscreen": SetImmersive((bool?)m["value"] ?? false); break;
+                case "speak": Speak((string?)m["text"] ?? "", (string?)m["lang"] ?? ""); break;
+                case "speakStop": _ttsPending = null; _tts?.Stop(); break;
+                case "saveFile": SaveFile(m); break;
             }
         }
         catch (Exception ex) { Error(ex.Message); }
@@ -161,6 +172,9 @@ public class MainActivity : Activity
             ["canSetDefault"] = false,
             ["recent"] = RecentJson(),
             ["repo"] = Updater.Repo,
+            ["fullscreen"] = true,
+            ["tts"] = true,
+            ["saveFile"] = true,
 #if PLAY_STORE
             ["store"] = true,
 #endif
@@ -202,6 +216,20 @@ public class MainActivity : Activity
             try { ContentResolver!.TakePersistableUriPermission(uri, ActivityFlags.GrantReadUriPermission | ActivityFlags.GrantWriteUriPermission); }
             catch { try { ContentResolver!.TakePersistableUriPermission(uri, ActivityFlags.GrantReadUriPermission); } catch { } }
             OpenUri(uri, null);
+        }
+        else if (requestCode == ReqSaveFile)
+        {
+            if (resultCode == Result.Ok && uri != null && _pendingFile != null)
+            {
+                try
+                {
+                    using (var os = ContentResolver!.OpenOutputStream(uri, "wt") ?? throw new IOException(Lang.T("Nie można zapisać pliku")))
+                        os.Write(_pendingFile);
+                    Send(new JsonObject { ["event"] = "fileSaved", ["name"] = DisplayName(uri) });
+                }
+                catch (Exception ex) { Error(ex.Message); }
+            }
+            _pendingFile = null;
         }
         else if (requestCode == ReqSave)
         {
@@ -312,6 +340,132 @@ public class MainActivity : Activity
             SendRecent();
         }
         catch (Exception ex) { Error(ex.Message); }
+    }
+
+    /// <summary>Zapis dowolnego pliku (załącznik z PDF, wycięty obraz) – system pyta, gdzie zapisać.</summary>
+    private void SaveFile(JsonObject m)
+    {
+        _pendingFile = TakeBlob(m);
+        _pendingFileName = (string?)m["name"] ?? "plik";
+        string ext = Path.GetExtension(_pendingFileName).ToLowerInvariant();
+        string mime = ext switch
+        {
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".pdf" => "application/pdf",
+            ".txt" => "text/plain",
+            _ => "application/octet-stream",
+        };
+        var i = new Intent(Intent.ActionCreateDocument);
+        i.AddCategory(Intent.CategoryOpenable);
+        i.SetType(mime);
+        i.PutExtra(Intent.ExtraTitle, _pendingFileName);
+        StartActivityForResult(i, ReqSaveFile);
+    }
+
+    // ───────── pełny ekran ─────────
+    private void SetImmersive(bool on)
+    {
+        var w = Window;
+        if (w == null) return;
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.R)
+        {
+            var c = w.InsetsController;
+            if (c == null) return;
+            if (on)
+            {
+                c.SystemBarsBehavior = 2; // BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                c.Hide(WindowInsets.Type.SystemBars());
+            }
+            else c.Show(WindowInsets.Type.SystemBars());
+        }
+        else
+        {
+#pragma warning disable CA1422, CS0618
+            w.DecorView.SystemUiVisibility = on
+                ? (StatusBarVisibility)(SystemUiFlags.ImmersiveSticky | SystemUiFlags.Fullscreen | SystemUiFlags.HideNavigation |
+                                        SystemUiFlags.LayoutFullscreen | SystemUiFlags.LayoutHideNavigation | SystemUiFlags.LayoutStable)
+                : (StatusBarVisibility)SystemUiFlags.Visible;
+#pragma warning restore CA1422, CS0618
+        }
+    }
+
+    // ───────── czytanie na głos (syntezator mowy systemu) ─────────
+    private void Speak(string text, string lang)
+    {
+        if (_tts == null)
+        {
+            _ttsPending = (text, lang);
+            _tts = new TextToSpeech(this, new TtsInit(this));
+            return;
+        }
+        if (!_ttsReady) { _ttsPending = (text, lang); return; }
+        DoSpeak(text, lang);
+    }
+
+    private void OnTtsInit(bool ok)
+    {
+        RunOnUiThread(() =>
+        {
+            if (!ok || _tts == null)
+            {
+                _tts = null;
+                Send(new JsonObject { ["event"] = "speakError" });
+                return;
+            }
+            _ttsReady = true;
+            _tts.SetOnUtteranceProgressListener(new TtsProgress(this));
+            if (_ttsPending is { } p) { _ttsPending = null; DoSpeak(p.text, p.lang); }
+        });
+    }
+
+    private void DoSpeak(string text, string lang)
+    {
+        if (_tts == null) return;
+        try { if (!string.IsNullOrEmpty(lang)) _tts.SetLanguage(new Java.Util.Locale(lang)); } catch { }
+        int max = Math.Max(500, TextToSpeech.MaxSpeechInputLength - 100);
+        var parts = new List<string>();
+        string rest = text.Trim();
+        while (rest.Length > max)
+        {
+            int cut = rest.LastIndexOfAny(new[] { '.', '!', '?', '\n' }, max - 1);
+            if (cut < max / 2) cut = rest.LastIndexOf(' ', max - 1);
+            if (cut < 1) cut = max - 1;
+            parts.Add(rest[..(cut + 1)]);
+            rest = rest[(cut + 1)..].TrimStart();
+        }
+        if (rest.Length > 0) parts.Add(rest);
+        if (parts.Count == 0) { Send(new JsonObject { ["event"] = "speakDone" }); return; }
+        for (int i = 0; i < parts.Count; i++)
+            _tts.Speak(parts[i], i == 0 ? QueueMode.Flush : QueueMode.Add, null, i == parts.Count - 1 ? "paker-last" : "paker-" + i);
+    }
+
+    private sealed class TtsInit : Java.Lang.Object, TextToSpeech.IOnInitListener
+    {
+        private readonly MainActivity _a;
+        public TtsInit(MainActivity a) => _a = a;
+        public void OnInit(OperationResult status) => _a.OnTtsInit(status == OperationResult.Success);
+    }
+
+    private sealed class TtsProgress : UtteranceProgressListener
+    {
+        private readonly MainActivity _a;
+        public TtsProgress(MainActivity a) => _a = a;
+        public override void OnStart(string? utteranceId) { }
+        public override void OnDone(string? utteranceId)
+        {
+            if (utteranceId == "paker-last") _a.Send(new JsonObject { ["event"] = "speakDone" });
+        }
+#pragma warning disable CS0672, CS0618
+        public override void OnError(string? utteranceId) => _a.Send(new JsonObject { ["event"] = "speakError" });
+#pragma warning restore CS0672, CS0618
+    }
+
+    protected override void OnDestroy()
+    {
+        try { _tts?.Shutdown(); } catch { }
+        _tts = null;
+        base.OnDestroy();
     }
 
     // ───────── druk i udostępnianie ─────────

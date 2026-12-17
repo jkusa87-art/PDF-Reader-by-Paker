@@ -4,6 +4,10 @@ pdf.js (pdfjs-dist) – Mozilla Foundation – Apache License 2.0
   https://github.com/mozilla/pdf.js
   The full licence text is included as web/pdfjs/LICENSE-pdfjs.txt.
 
+pdf-lib (@cantoo/pdf-lib) – Andrew Dillon and contributors – MIT License
+  https://github.com/cantoo-scribe/pdf-lib
+  The full licence text is included as web/pdfjs/LICENSE-pdf-lib.txt.
+
 Photino.NET / Photino.Native – TryPhotino – Apache License 2.0
   https://github.com/tryphotino/photino.NET
 
