@@ -975,12 +975,20 @@ host.on("requestClose", async () => {
 });
 host.on("menu", m => { if (m.action === "back" && !$("findbar").hidden) closeFind(); });
 
+const RECENT_SHOWN = 3;   // standard Paker: domyślnie 3 pozycje, reszta po rozwinięciu
+let recentExpanded = false;
 function renderRecent() {
-  const list = hostInfo.recent || [];
+  const list = (hostInfo.recent || []).slice(0, 8);
   $("recentWrap").hidden = !list.length;
   const ul = $("recentList");
   ul.textContent = "";
-  for (const r of list.slice(0, 8)) {
+  const more = $("recentMore");
+  more.hidden = list.length <= RECENT_SHOWN;
+  if (list.length <= RECENT_SHOWN) recentExpanded = false;
+  more.dataset.l = recentExpanded ? "showLess" : "showMore";
+  more.textContent = t(more.dataset.l);
+  more.onclick = () => { recentExpanded = !recentExpanded; renderRecent(); };
+  for (const r of (recentExpanded ? list : list.slice(0, RECENT_SHOWN))) {
     const li = document.createElement("li");
     li.innerHTML = `<button class="open"><span class="pdfbadge">PDF</span><span style="min-width:0"><span class="nm"></span><span class="pt"></span></span></button><button class="rm"><svg><use href="#i-close"/></svg></button>`;
     li.querySelector(".nm").textContent = r.name;
