@@ -5,7 +5,7 @@ ManifestDPIAware true
 !define EXE "PakerReader.exe"
 !define PROGID "PakerReader.PDF"
 !ifndef VERSION
-  !define VERSION "0.11.1"
+  !define VERSION "0.11.2"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\publish"
