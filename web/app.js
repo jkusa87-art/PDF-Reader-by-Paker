@@ -775,6 +775,108 @@ window.addEventListener("mousemove", e => {
 });
 window.addEventListener("mouseup", () => { grab = null; container.classList.remove("grabbing"); });
 
+// ───────── menu pod prawym przyciskiem (kopiowanie tekstu) ─────────
+// Okno programu nie ma systemowego menu kontekstowego, więc dajemy własne.
+const ctxMenu = $("ctxMenu");
+let ctxField = null;
+const isField = el => el?.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, [contenteditable=true]");
+function pageTextSelection() {
+  const sel = window.getSelection();
+  return sel && !sel.isCollapsed ? sel.toString() : "";
+}
+function fieldSelection(f) {
+  if (!f) return "";
+  if ("selectionStart" in f && f.selectionStart != null) return f.value.slice(f.selectionStart, f.selectionEnd);
+  return window.getSelection()?.toString() || "";
+}
+async function copyText(text) {
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch {}
+  if (!ok && text) {
+    try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+  }
+  if (!ok && text) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.append(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  if (ok) toast(t("copied"), 1500);
+  return ok;
+}
+function selectAllPageText(target) {
+  const pageEl = target?.closest?.(".page") || pdfViewer.getPageView?.(pdfViewer.currentPageNumber - 1)?.div;
+  const layer = pageEl?.querySelector(".textLayer");
+  if (!layer) return;
+  const r = document.createRange();
+  r.selectNodeContents(layer);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(r);
+}
+function hideCtx() { ctxMenu.hidden = true; ctxField = null; }
+function showCtx(e) {
+  ctxField = isField(e.target) ? e.target : null;
+  const text = ctxField ? fieldSelection(ctxField) : pageTextSelection();
+  const editable = !!ctxField && !ctxField.readOnly && !ctxField.disabled;
+  const inPage = !!e.target.closest?.("#viewerContainer");
+  const show = (name, on) => { ctxMenu.querySelector(`[data-ctx="${name}"]`).hidden = !on; };
+  show("cut", editable);
+  show("paste", editable);
+  show("copy", true);
+  show("selectAll", !!ctxField || (inPage && !!pdfDoc));
+  show("find", !ctxField && !!pdfDoc && !!text.trim() && text.length < 100);
+  ctxMenu.querySelector("[data-ctx-sep]").hidden = ctxMenu.querySelector('[data-ctx="find"]').hidden;
+  ctxMenu.querySelector('[data-ctx="copy"]').disabled = !text;
+  ctxMenu.querySelector('[data-ctx="cut"]').disabled = !text;
+  ctxMenu._target = e.target;
+  ctxMenu.hidden = false;
+  const w = ctxMenu.offsetWidth, h = ctxMenu.offsetHeight;
+  ctxMenu.style.left = Math.max(4, Math.min(e.clientX, innerWidth - w - 4)) + "px";
+  ctxMenu.style.top = Math.max(4, Math.min(e.clientY, innerHeight - h - 4)) + "px";
+  ctxMenu.style.right = "auto";
+}
+document.addEventListener("contextmenu", e => {
+  if (host.kind === "android") return; // na telefonie działa systemowe „Kopiuj” po przytrzymaniu tekstu
+  e.preventDefault();
+  toggleMenu(false);
+  showCtx(e);
+});
+ctxMenu.addEventListener("mousedown", e => e.preventDefault()); // nie gubimy zaznaczenia
+ctxMenu.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-ctx]");
+  if (!b || b.disabled) return;
+  const act = b.dataset.ctx, f = ctxField, target = ctxMenu._target;
+  hideCtx();
+  if (f) f.focus();
+  switch (act) {
+    case "copy": await copyText(f ? fieldSelection(f) : window.getSelection()?.toString()); break;
+    case "cut": {
+      const txt = fieldSelection(f);
+      if (await copyText(txt)) document.execCommand("delete");
+      break;
+    }
+    case "paste": {
+      let txt = "";
+      try { txt = await navigator.clipboard.readText(); } catch {}
+      if (txt) document.execCommand("insertText", false, txt);
+      else { try { document.execCommand("paste"); } catch {} }
+      break;
+    }
+    case "selectAll":
+      if (f) { f.select?.() ?? document.execCommand("selectAll"); }
+      else selectAllPageText(target);
+      break;
+    case "find": openFind(); break;
+  }
+});
+document.addEventListener("mousedown", e => { if (!ctxMenu.hidden && !e.target.closest("#ctxMenu")) hideCtx(); }, true);
+window.addEventListener("blur", hideCtx);
+window.addEventListener("resize", hideCtx);
+container.addEventListener("scroll", hideCtx, { passive: true });
+window.addEventListener("keydown", e => { if (e.key === "Escape" && !ctxMenu.hidden) { hideCtx(); e.stopImmediatePropagation(); } }, true);
+
 // ───────── menu i okna ─────────
 function toggleMenu(show) {
   const m = $("moreMenu");
@@ -885,6 +987,7 @@ window.addEventListener("keydown", e => {
   if (mod && k === "0") { e.preventDefault(); pdfViewer.currentScaleValue = "auto"; return; }
   if (mod && k === "w") { e.preventDefault(); closeDocument(); return; }
   if (inField) return;
+  if (mod && k === "a") { e.preventDefault(); selectAllPageText(window.getSelection()?.anchorNode?.parentElement); return; }
   if (e.key === "Escape") {
     if (!$("findbar").hidden) closeFind();
     else if (currentTool !== "select") selectTool("select");
