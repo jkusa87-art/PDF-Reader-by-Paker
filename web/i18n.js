@@ -57,6 +57,7 @@ const T = {
     updFailed: "Nie udało się sprawdzić aktualizacji (brak internetu?).", updChecking: "Sprawdzanie aktualizacji…",
     checkUpdate: "Sprawdź aktualizacje", autoUpdate: "Automatycznie sprawdzaj aktualizacje",
     github: "Strona programu", feedback: "Wyślij opinię / zgłoś błąd",
+    ctxCopy: "Kopiuj", ctxCut: "Wytnij", ctxPaste: "Wklej", ctxSelectAll: "Zaznacz wszystko", ctxFind: "Szukaj zaznaczonego tekstu", copied: "Skopiowano do schowka",
   },
   en: {
     appName: "PDF Reader by Paker", appShort: "PDF Reader",
@@ -111,6 +112,7 @@ const T = {
     updFailed: "Could not check for updates (no internet?).", updChecking: "Checking for updates…",
     checkUpdate: "Check for updates", autoUpdate: "Check for updates automatically",
     github: "Program website", feedback: "Send feedback / report a bug",
+    ctxCopy: "Copy", ctxCut: "Cut", ctxPaste: "Paste", ctxSelectAll: "Select all", ctxFind: "Find selected text", copied: "Copied to clipboard",
   },
 };
 

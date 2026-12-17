@@ -254,6 +254,11 @@ button.link svg { width: 16px; height: 16px; }
 .menu .check { margin-left: auto; width: 16px; height: 16px; border-radius: 4px; border: 2px solid var(--border); }
 .menu .check.on { background: var(--accent); border-color: var(--accent); }
 
+.menu.ctx { min-width: 210px; z-index: 70; }
+.menu.ctx button[hidden], .menu.ctx hr[hidden] { display: none; }
+.menu.ctx button:disabled { opacity: .45; cursor: default; background: none; }
+.menu kbd { margin-left: auto; padding-left: 16px; font: inherit; font-size: 12px; color: var(--muted, #888); }
+
 /* ── okna ── */
 dialog.dlg {
   border: 1px solid var(--border);
