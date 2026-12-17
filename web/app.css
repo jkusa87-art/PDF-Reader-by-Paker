@@ -380,3 +380,6 @@ body.finding #toolOptions { top: calc(var(--bar-h) + env(safe-area-inset-top) + 
   #toolHint { display: none; }
   body.tool-opts #navGroup { bottom: calc(150px + env(safe-area-inset-bottom)); }
 }
+
+#recentMore { display: block; margin: 4px auto 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+#recentMore:hover { background: var(--hover); }
