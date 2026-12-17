@@ -39,10 +39,18 @@ o płatną subskrypcję, żeby podpisać dokument. **PDF Reader by Paker** robi 
 ## Co potrafi
 
 - 📖 szybkie otwieranie nawet dużych plików PDF, miniatury stron i spis treści
-- 🔍 wyszukiwanie tekstu (Ctrl+F), powiększanie (także dwoma palcami), obracanie, tryb nocny
+- 🗂️ **karty** – kilka plików PDF w jednym oknie (kolejny otwierany dwuklikiem trafia do tego samego okna)
+- 🔍 wyszukiwanie tekstu (Ctrl+F) z **listą wyników**, powiększanie (także dwoma palcami), obracanie
+- 📚 **dwie strony obok siebie** (jak książka), przewijanie poziome, tryb nocny i **sepia**
+- 🖥️ **pełny ekran** (F11) i **tryb prezentacji** (F5) – strzałki zmieniają strony, „.” wygasza ekran
+- 🔖 własne **zakładki** na stronach (Ctrl+D), **załączniki** i **warstwy** dokumentu
+- 🔊 **czytanie na głos** – od bieżącej strony albo zaznaczony fragment
+- 📋 kopiowanie tekstu (prawy przycisk myszy) i **kopiowanie obszaru strony jako obraz**
+- ⏭️ następny / poprzedni plik PDF w tym samym folderze
 - 🖨️ drukowanie (z dopiskami i wypełnionymi polami)
 - 📝 **wypełnianie formularzy PDF** (druki urzędowe, wnioski) i zapis
-- 🖍️ zakreślacz, dopisywanie tekstu, rysowanie odręczne, wstawianie obrazów
+- 🖍️ zakreślacz, **podkreślenie, przekreślenie, notatki**, dopisywanie tekstu, rysowanie odręczne, wstawianie obrazów
+  (zapisane jako zwykłe adnotacje PDF – widać je także w innych czytnikach)
 - ✍️ **podpis odręczny** – narysowany palcem/myszą albo wpisany; zapamiętane podpisy
 - 🔒 pliki chronione hasłem
 - 🧩 **Połącz z innymi PDF** – na Windows jednym kliknięciem przekazuje dokument do
@@ -80,7 +88,12 @@ Program raz na dobę sprawdza, czy jest nowa wersja, i proponuje aktualizację j
 | Ctrl+F, F3 | szukaj / następne wystąpienie |
 | Ctrl + / Ctrl − / Ctrl 0 | powiększ / pomniejsz / automatycznie |
 | Ctrl+Z / Ctrl+Y | cofnij / ponów |
-| Ctrl+W | zamknij dokument |
+| Ctrl+W | zamknij dokument (kartę) |
+| Ctrl+Tab / Ctrl+PageDown, Ctrl+Shift+Tab / Ctrl+PageUp | następna / poprzednia karta |
+| Ctrl+Shift+PageDown / Ctrl+Shift+PageUp | następny / poprzedni plik w folderze |
+| Ctrl+D | dodaj / usuń zakładkę na stronie |
+| F11 | pełny ekran |
+| F5 (Ctrl+L) | prezentacja; w niej: strzałki, spacja, „.” – czarny ekran, „W” – biały, Esc – koniec |
 
 ## Jak to jest zbudowane
 

@@ -39,10 +39,18 @@ subscription just to sign a document. **PDF Reader by Paker** does the same for 
 ## Features
 
 - 📖 fast opening of large PDF files, page thumbnails and outline
-- 🔍 text search (Ctrl+F), zoom (also pinch-to-zoom), rotate, night mode
+- 🗂️ **tabs** – several PDF files in one window (a file opened with a double-click goes to the same window)
+- 🔍 text search (Ctrl+F) with a **list of results**, zoom (also pinch-to-zoom), rotate
+- 📚 **two pages side by side** (like a book), horizontal scrolling, night mode and **sepia**
+- 🖥️ **full screen** (F11) and **presentation mode** (F5) – arrows change pages, “.” blanks the screen
+- 🔖 your own page **bookmarks** (Ctrl+D), document **attachments** and **layers**
+- 🔊 **read aloud** – from the current page or the selected text
+- 📋 copy text (right mouse button) and **copy an area of the page as an image**
+- ⏭️ next / previous PDF file in the same folder
 - 🖨️ printing (including annotations and filled-in fields)
 - 📝 **fill in PDF forms** and save them
-- 🖍️ highlighter, add text, freehand drawing, insert pictures
+- 🖍️ highlighter, **underline, strikethrough, sticky notes**, add text, freehand drawing, insert pictures
+  (saved as standard PDF annotations – other readers show them too)
 - ✍️ **handwritten signature** – drawn with a finger/mouse or typed; saved signatures
 - 🔒 password-protected files
 - 🧩 **Combine with other PDFs** – on Windows, one click hands the document over to

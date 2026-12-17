@@ -22,7 +22,11 @@ internal static class Program
             if (file.StartsWith("file://", StringComparison.OrdinalIgnoreCase)) file = new Uri(file).LocalPath;
             file = Path.GetFullPath(file);
         }
-        new ReaderWindow(file).Run();
+        // drugi plik otwierany dwuklikiem trafia jako nowa karta do już otwartego okna
+        if (file != null && SingleInstance.TrySend(file)) return;
+        var win = new ReaderWindow(file);
+        SingleInstance.Listen(win.OpenFromOtherInstance);
+        win.Run();
     }
 }
 
@@ -35,6 +39,8 @@ internal sealed class ReaderWindow
     private string? _startFile;
     private bool _dirty;
     private bool _closeConfirmed;
+    private bool _ready;
+    private readonly List<string> _queued = new();
 
     public static string Version =>
         typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
@@ -63,7 +69,7 @@ internal sealed class ReaderWindow
 
     public void Run()
     {
-        _win.Load(_server.BaseUrl + "index.html");
+        _win.Load(_server.BaseUrl + "index.html" + (_startFile != null ? "?open=1" : ""));
         _win.WaitForClose();
         _server.Dispose();
     }
@@ -114,6 +120,9 @@ internal sealed class ReaderWindow
                 case "link": Platform.OpenUrl((string)m["url"]!); break;
                 case "setDefault": Platform.OpenDefaultAppsSettings(); break;
                 case "closeConfirmed": _closeConfirmed = true; _win.Close(); break;
+                case "fullscreen": _win.SetFullScreen((bool?)m["value"] ?? false); break;
+                case "openSibling": OpenSibling((string?)m["path"], (int?)m["step"] ?? 1); break;
+                case "saveFile": _ = SaveFile(m); break;
             }
         }
         catch (Exception ex)
@@ -144,12 +153,18 @@ internal sealed class ReaderWindow
             ["repo"] = Updater.Repo,
             // wersję z Microsoft Store aktualizuje Sklep – bez własnego aktualizatora
             ["store"] = AppEnv.IsPackaged,
+            ["siblings"] = true,
+            ["fullscreen"] = true,
+            ["saveFile"] = true,
         });
+        _ready = true;
         if (_startFile != null)
         {
             Open(_startFile);
             _startFile = null;
         }
+        foreach (var q in _queued) Open(q);
+        _queued.Clear();
         if (autoUpdate && !AppEnv.IsPackaged) _ = Updater.CheckAsync(Send, manual: false);
     }
 
@@ -163,7 +178,69 @@ internal sealed class ReaderWindow
 
     private void SendRecent() => Send(new JsonObject { ["event"] = "recent", ["recent"] = RecentJson() });
 
-    private void Open(string path)
+    /// <summary>Plik z drugiego uruchomienia programu (dwuklik na kolejnym PDF) – nowa karta w tym oknie.</summary>
+    public void OpenFromOtherInstance(string path)
+    {
+        _win.Invoke(() =>
+        {
+            if (_ready) Open(path); else _queued.Add(path);
+            try
+            {
+                _win.SetMinimized(false);
+                _win.SetTopMost(true);
+                _win.SetTopMost(false);
+            }
+            catch { }
+        });
+    }
+
+    /// <summary>Poprzedni / następny plik PDF w tym samym folderze (kolejność jak w Eksploratorze).</summary>
+    private void OpenSibling(string? path, int step)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+        string dir = Path.GetDirectoryName(path)!;
+        var files = Directory.GetFiles(dir)
+            .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(f => Path.GetFileName(f), NaturalComparer.Instance)
+            .ToList();
+        var cmp = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        int i = files.FindIndex(f => string.Equals(f, path, cmp));
+        int j = i + step;
+        if (i < 0 || j < 0 || j >= files.Count)
+        {
+            Send(new JsonObject { ["event"] = "noSibling", ["step"] = step });
+            return;
+        }
+        Open(files[j], replace: true);
+    }
+
+    /// <summary>Zapis dowolnego pliku (załącznik z PDF, wycięty obraz).</summary>
+    private async Task SaveFile(JsonObject m)
+    {
+        byte[] data = TakeBlob(m);
+        string name = (string?)m["name"] ?? "plik";
+        string ext = Path.GetExtension(name);
+        string suggested = Path.Combine(AppSettings.LastFolder, name);
+        var filters = string.IsNullOrEmpty(ext)
+            ? new[] { (Lang.T("Wszystkie pliki"), new[] { "*.*" }) }
+            : new[] { (ext.TrimStart('.').ToUpperInvariant(), new[] { "*" + ext }), (Lang.T("Wszystkie pliki"), new[] { "*.*" }) };
+        string? path = await _win.ShowSaveFileAsync(Lang.T("Zapisz plik"), suggested, filters);
+        if (string.IsNullOrEmpty(path)) return;
+        if (!string.IsNullOrEmpty(ext) && !Path.HasExtension(path)) path += ext;
+        try
+        {
+            await File.WriteAllBytesAsync(path, data);
+            AppSettings.LastFolder = Path.GetDirectoryName(path) ?? AppSettings.LastFolder;
+            string done = path;
+            _win.Invoke(() => Send(new JsonObject { ["event"] = "fileSaved", ["name"] = Path.GetFileName(done) }));
+        }
+        catch (Exception ex)
+        {
+            _win.Invoke(() => Error(ex.Message));
+        }
+    }
+
+    private void Open(string path, bool replace = false)
     {
         if (!File.Exists(path))
         {
@@ -179,6 +256,7 @@ internal sealed class ReaderWindow
             ["name"] = Path.GetFileName(path),
             ["path"] = path,
             ["url"] = _server.RegisterDocument(path),
+            ["replace"] = replace,
         });
         SendRecent();
     }
@@ -266,5 +344,85 @@ internal sealed class ReaderWindow
             File.WriteAllBytes(path, TakeBlob(m));
         }
         if (path != null) Platform.Start(exe, path);
+    }
+}
+
+/// <summary>Jedno okno programu: kolejne pliki z dwukliku trafiają jako karty do już otwartego okna.</summary>
+internal static class SingleInstance
+{
+    private static string PipeName
+    {
+        get
+        {
+            string user = new string(Environment.UserName.Where(char.IsLetterOrDigit).ToArray());
+            return "PakerReader-" + (user.Length > 0 ? user : "u");
+        }
+    }
+
+    public static bool TrySend(string path)
+    {
+        try
+        {
+            using var c = new System.IO.Pipes.NamedPipeClientStream(".", PipeName, System.IO.Pipes.PipeDirection.Out);
+            c.Connect(400);
+            var bytes = System.Text.Encoding.UTF8.GetBytes(path);
+            c.Write(bytes, 0, bytes.Length);
+            c.Flush();
+            return true;
+        }
+        catch { return false; }
+    }
+
+    public static void Listen(Action<string> onFile)
+    {
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                try
+                {
+                    using var s = new System.IO.Pipes.NamedPipeServerStream(PipeName, System.IO.Pipes.PipeDirection.In, 1,
+                        System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous);
+                    await s.WaitForConnectionAsync();
+                    using var r = new StreamReader(s, System.Text.Encoding.UTF8);
+                    string p = (await r.ReadToEndAsync()).Trim();
+                    if (p.Length > 0 && File.Exists(p)) onFile(p);
+                }
+                catch (IOException) { return; } // inne okno już nasłuchuje
+                catch { await Task.Delay(500); }
+            }
+        });
+    }
+}
+
+/// <summary>Porządek „naturalny”: plik2 przed plik10, bez względu na wielkość liter.</summary>
+internal sealed class NaturalComparer : IComparer<string>
+{
+    public static readonly NaturalComparer Instance = new();
+
+    public int Compare(string? a, string? b)
+    {
+        a ??= ""; b ??= "";
+        int i = 0, j = 0;
+        while (i < a.Length && j < b.Length)
+        {
+            if (char.IsDigit(a[i]) && char.IsDigit(b[j]))
+            {
+                int si = i, sj = j;
+                while (i < a.Length && char.IsDigit(a[i])) i++;
+                while (j < b.Length && char.IsDigit(b[j])) j++;
+                string na = a[si..i].TrimStart('0'), nb = b[sj..j].TrimStart('0');
+                if (na.Length != nb.Length) return na.Length - nb.Length;
+                int c = string.CompareOrdinal(na, nb);
+                if (c != 0) return c;
+            }
+            else
+            {
+                int c = string.Compare(a[i].ToString(), b[j].ToString(), StringComparison.CurrentCultureIgnoreCase);
+                if (c != 0) return c;
+                i++; j++;
+            }
+        }
+        return (a.Length - i) - (b.Length - j);
     }
 }
