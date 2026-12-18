@@ -17,7 +17,7 @@ const body = document.body;
 
 // ───────── ustawienia ─────────
 const settings = Object.assign(
-  { lang: "auto", theme: "auto", zoom: "auto", remember: true, night: false, sepia: false, spread: false, hscroll: false, autoUpdate: true },
+  { lang: "auto", theme: "auto", zoom: "auto", remember: true, night: false, sepia: false, spread: false, hscroll: false, autoUpdate: true, barPos: "top" },
   (() => { try { return JSON.parse(localStorage.getItem("paker.reader.settings")) || {}; } catch { return {}; } })()
 );
 function saveSettings() {
@@ -1940,6 +1940,7 @@ function showSettings() {
   $("setZoom").value = settings.zoom;
   $("setRemember").checked = settings.remember;
   $("setAutoUpdate").checked = settings.autoUpdate;
+  $("setBarPos").value = settings.barPos === "right" ? "right" : "top";
   $("setDefaultBtn").hidden = !hostInfo.canSetDefault;
   $("dlgSettings").showModal();
 }
@@ -2139,3 +2140,27 @@ window.__reader = { pdfViewer, eventBus, get pdfDoc() { return pdfDoc; }, openDa
   im.addEventListener("mouseenter", () => { im.src = anim; });
   im.addEventListener("mouseleave", () => { im.src = still; });
 })();
+
+// ───────── położenie paska narzędzi (u góry / z prawej) ─────────
+function applyBarPos() {
+  const right = settings.barPos === "right";
+  body.classList.toggle("vbar", right);
+  const b = $("btnBarPos");
+  b.dataset.t = right ? "barToTop" : "barToRight";
+  b.title = t(b.dataset.t);
+  b.setAttribute("aria-label", b.title);
+  b.querySelector("use").setAttribute("href", right ? "#i-dock-top" : "#i-dock-right");
+  dispatchEvent(new Event("resize"));
+  try {
+    const v = pdfViewer?.pagesCount ? pdfViewer.currentScaleValue : null;
+    if (v && isNaN(+v)) pdfViewer.currentScaleValue = v;
+  } catch {}
+}
+function setBarPos(pos) {
+  settings.barPos = pos === "right" ? "right" : "top";
+  saveSettings();
+  applyBarPos();
+}
+$("btnBarPos").onclick = () => setBarPos(settings.barPos === "right" ? "top" : "right");
+$("setBarPos").onchange = e => setBarPos(e.target.value);
+applyBarPos();
