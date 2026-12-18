@@ -67,6 +67,8 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
     <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-dock-right" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M17.5 8h1M17.5 11h1M17.5 14h1"/></symbol>
+    <symbol id="i-dock-top" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h1M10.5 6.5h1M14 6.5h1"/></symbol>
     <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
     <symbol id="i-pages" viewBox="0 0 24 24"><rect x="4" y="3" width="10" height="13" rx="1"/><rect x="10" y="8" width="10" height="13" rx="1"/></symbol>
@@ -133,6 +135,8 @@
   <span class="sep"></span>
   <button id="btnUndo" class="tool" data-t="undo"><svg><use href="#i-undo"/></svg></button>
   <button id="btnRedo" class="tool" data-t="redo"><svg><use href="#i-redo"/></svg></button>
+  <span class="sep" id="barPosSep"></span>
+  <button id="btnBarPos" class="tool" data-t="barToRight"><svg><use href="#i-dock-right"/></svg></button>
 </nav>
 
 <!-- ustawienia narzędzia (kolor, grubość) -->
@@ -319,6 +323,8 @@
       <select id="setTheme"><option value="auto" data-l="themeAuto"></option><option value="light" data-l="themeLight"></option><option value="dark" data-l="themeDark"></option></select></label>
     <label class="field"><span data-l="defaultZoom"></span>
       <select id="setZoom"><option value="auto" data-l="zoomAuto"></option><option value="page-width" data-l="zoomWidth"></option><option value="page-fit" data-l="zoomFit"></option><option value="1">100%</option></select></label>
+    <label class="field" id="barPosField"><span data-l="toolbarPos"></span>
+      <select id="setBarPos"><option value="top" data-l="barTop"></option><option value="right" data-l="barRight"></option></select></label>
     <label class="chk"><input id="setRemember" type="checkbox"><span data-l="rememberPos"></span></label>
     <label class="chk needs-host needs-updater"><input id="setAutoUpdate" type="checkbox"><span data-l="autoUpdate"></span></label>
     <button type="button" id="setDefaultBtn" class="link" hidden><svg><use href="#i-default"/></svg><span data-l="setDefault"></span></button>

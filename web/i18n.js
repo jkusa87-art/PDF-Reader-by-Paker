@@ -5,6 +5,11 @@ export const NAMES = { pl: "Polski", en: "English", de: "Deutsch", fr: "Françai
 
 const T = {
   pl: {
+    toolbarPos: "Położenie paska narzędzi",
+    barTop: "U góry",
+    barRight: "Z prawej strony",
+    barToRight: "Przenieś pasek na prawą stronę",
+    barToTop: "Przenieś pasek na górę",
     appName: "Czytnik PDF by Paker", appShort: "Czytnik PDF",
     sidebar: "Miniatury stron i spis treści", open: "Otwórz", save: "Zapisz", saveAs: "Zapisz jako…", print: "Drukuj", share: "Udostępnij",
     prevPage: "Poprzednia strona", nextPage: "Następna strona", zoomOut: "Pomniejsz", zoomIn: "Powiększ", zoom: "Powiększenie",
@@ -111,6 +116,11 @@ const T = {
     ctxCopy: "Kopiuj", ctxCut: "Wytnij", ctxPaste: "Wklej", ctxSelectAll: "Zaznacz wszystko", ctxFind: "Szukaj zaznaczonego tekstu", copied: "Skopiowano do schowka",
   },
   en: {
+    toolbarPos: "Toolbar position",
+    barTop: "At the top",
+    barRight: "On the right",
+    barToRight: "Move the toolbar to the right",
+    barToTop: "Move the toolbar to the top",
     appName: "PDF Reader by Paker", appShort: "PDF Reader",
     sidebar: "Page thumbnails and outline", open: "Open", save: "Save", saveAs: "Save as…", print: "Print", share: "Share",
     prevPage: "Previous page", nextPage: "Next page", zoomOut: "Zoom out", zoomIn: "Zoom in", zoom: "Zoom",
