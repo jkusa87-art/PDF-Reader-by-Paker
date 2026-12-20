@@ -511,3 +511,9 @@ body.blank-white::after { background: #fff; }
   body.vbar #toolOptions { right: 70px; }
   body.vbar #viewerContainer { right: 68px; }
 }
+
+/* Local recovery copies */
+#recoveryList { max-height: 42vh; overflow-y: auto; }
+.recovery-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line, #8885); }
+.recovery-row > div { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.recovery-row small { display: block; opacity: .8; }

@@ -35,3 +35,29 @@ test('passwordless-user encrypted PDF still rejects custom markup rewrite',async
  const d=await L.PDFDocument.load(await fixture());d.encrypt({userPassword:'',ownerPassword:'owner-only'});
  await assert.rejects(bakeMarkups(await d.save(),[mark('note')]),e=>e.code==='PAKER_ENCRYPTED_MARKUPS');
 });
+test('saved Paker annotations can be listed, changed and removed without touching widgets',async()=>{
+ const {listSavedMarkups, updateSavedMarkup}=await import('../web/markups.js');
+ const doc=await L.PDFDocument.load(await fixture());
+ const p=doc.getPage(0);
+ p.node.addAnnot(doc.context.register(doc.context.obj({Type:'Annot',Subtype:'Text',Rect:[20,20,40,40],Contents:L.PDFHexString.fromText('external'),T:L.PDFHexString.fromText('Another author'),NM:L.PDFString.of('1')})));
+ const b=await bakeMarkups(await doc.save(),[mark('note','1'),mark('underline','2')]);
+ const items=await listSavedMarkups(b);
+ assert.deepEqual(items.map(x=>[x.id,x.type]),[['1','note'],['2','underline']]);
+ const changed=await updateSavedMarkup(b,items[0],{text:'Nowa notatka w Łodzi',color:'#112233'});
+ const listed=await listSavedMarkups(changed);
+ assert.equal(listed[0].text,'Nowa notatka w Łodzi');assert.equal(listed[0].color,'#112233');
+ const removed=await updateSavedMarkup(changed,items[1],{delete:true});
+ assert.equal((await listSavedMarkups(removed)).length,1);
+ const result=await L.PDFDocument.load(removed);assert.equal(result.getForm().getTextField('name').getText(),'Before');
+ assert.ok(result.getPage(0).node.Annots().asArray().some(r=>result.context.lookup(r).get(L.PDFName.of('Contents'))?.decodeText()==='external'));
+ await assert.rejects(updateSavedMarkup(removed,items[1],{delete:true}),/missing/);
+});
+test('locked saved annotations and duplicate IDs cannot be modified',async()=>{
+ const {listSavedMarkups,updateSavedMarkup}=await import('../web/markups.js');
+ const b=await bakeMarkups(await fixture(),[mark('note','same'),mark('note','same')]);
+ await assert.rejects(updateSavedMarkup(b,{id:'same',page:0},{delete:true}),/ambiguous/);
+ const single=await L.PDFDocument.load(await bakeMarkups(await fixture(),[mark('note','locked')]));
+ const ann=single.context.lookup(single.getPage(0).node.Annots().asArray().at(-1));ann.set(L.PDFName.of('F'),L.PDFNumber.of(128));
+ const bytes=await single.save();assert.equal((await listSavedMarkups(bytes))[0].locked,true);
+ await assert.rejects(updateSavedMarkup(bytes,{id:'locked',page:0},{delete:true}),/locked/);
+});

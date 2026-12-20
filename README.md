@@ -124,3 +124,7 @@ Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/S
 ### Adnotacje (0.11.6)
 Dodawanie, edycja i usuwanie nowych notatek, podkreślenia i przekreślenia przed zapisem korzystają ze wspólnej historii Cofnij/Ponów wraz z natywnymi adnotacjami. Zmiany są oznaczone jako niezapisane aż do potwierdzonego zapisu. Ponowne otwarcie lub zapis rozpoczynają nową historię. Własne znaczniki w zaszyfrowanych PDF, także z pustym hasłem użytkownika, nadal są blokowane, aby nie usuwać zabezpieczeń pliku.
 
+### Kopie awaryjne (0.11.7)
+
+Włącz kopie awaryjne w menu, aby zachować ostatnią ukończoną kopię PDF lokalnie. Kopie nie są dodatkowo szyfrowane, obowiązuje limit 8 kopii, 32 MiB na dokument i 96 MiB łącznie; chronione dokumenty są pomijane. Odzyskanie otwiera odrębny niezapisany dokument, nie nadpisuje oryginału. Na komputerze kopie przetrwają restart aplikacji; przeglądarka może usunąć własny magazyn. Niepotrzebne kopie usuń w menu odzyskiwania.
+Menu zapisanych adnotacji pozwala edytować notatki Paker oraz usuwać notatki, podkreślenia i przekreślenia Paker. Zmiana zapisanych adnotacji rozpoczyna nową historię cofania. Nie jest to usuwanie treści strony.

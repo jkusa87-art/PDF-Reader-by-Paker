@@ -90,6 +90,40 @@ internal sealed class ReaderWindow
         return false;
     }
 
+    private readonly RecoveryFiles _recovery = new(Path.Combine(AppSettings.Dir, "Recovery"));
+
+    private void RecoveryMessage(JsonObject m, string cmd)
+    {
+        string request = (string?)m["request"] ?? "";
+        var response = new JsonObject { ["event"] = "recoveryResult", ["request"] = request };
+        try
+        {
+            string id = (string?)m["id"] ?? "";
+            switch (cmd)
+            {
+                case "recoveryEnabled": response["enabled"] = _recovery.Enabled; break;
+                case "recoverySetEnabled": response["enabled"] = _recovery.SetEnabled((bool?)m["value"] ?? false); break;
+                case "recoveryList": response["records"] = _recovery.List(); break;
+                case "recoveryPut": response["record"] = _recovery.Put(id, (string?)m["name"] ?? "", TakeBlob(m)); break;
+                case "recoveryRemove": _recovery.Remove(id); break;
+                case "recoveryGet":
+                    var (meta, bytes) = _recovery.Get(id);
+                    response["record"] = meta;
+                    const int chunk = 512 * 1024;
+                    for (int off = 0; off < bytes.Length; off += chunk)
+                        Send(new JsonObject { ["event"] = "recoveryChunk", ["request"] = request,
+                            ["data"] = Convert.ToBase64String(bytes, off, Math.Min(chunk, bytes.Length - off)) });
+                    break;
+                default: throw new IOException("recoveryUnavailable");
+            }
+        }
+        catch (Exception ex)
+        {
+            response["error"] = ex.Message is "recoveryInvalid" or "recoveryTooLarge" or "recoveryFull" ? ex.Message : "recoveryUnavailable";
+        }
+        Send(response);
+    }
+
     private void Send(JsonObject msg) => _win.SendWebMessage(msg.ToJsonString());
 
     private void Error(string message) => Send(new JsonObject { ["event"] = "error", ["message"] = message });
@@ -104,6 +138,12 @@ internal sealed class ReaderWindow
         {
             switch (cmd)
             {
+                case "recoveryEnabled":
+                case "recoverySetEnabled":
+                case "recoveryList":
+                case "recoveryPut":
+                case "recoveryRemove":
+                case "recoveryGet": RecoveryMessage(m, cmd); break;
                 case "settings": Lang.Set((string?)m["lang"] ?? ""); break;
                 case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
                 case "checkUpdate": _ = Updater.CheckAsync(Send, manual: true); break;

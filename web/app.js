@@ -3,7 +3,8 @@ import * as pdfjsLib from "./pdfjs/pdf.min.mjs";
 import { t, setLang, detectLang, getLang, translatePage, NAMES } from "./i18n.js";
 import { host } from "./bridge.js";
 import { askSignature } from "./signature.js";
-import { bakeMarkups, screenLines, quadsRect } from "./markups.js";
+import { bakeMarkups, screenLines, quadsRect, listSavedMarkups, updateSavedMarkup } from "./markups.js";
+import { createRecoveryStore, createNativeRecoveryStore, newRecoveryId, recoveryName, recoveryUI } from "./recovery.js";
 
 globalThis.pdfjsLib = pdfjsLib;
 const { EventBus, PDFViewer, PDFLinkService, PDFFindController, GenericL10n } = await import("./pdfjs/pdf_viewer.mjs");
@@ -17,7 +18,7 @@ const body = document.body;
 
 // ───────── ustawienia ─────────
 const settings = Object.assign(
-  { lang: "auto", theme: "auto", zoom: "auto", remember: true, night: false, sepia: false, spread: false, hscroll: false, autoUpdate: true, barPos: "top" },
+  { lang: "auto", theme: "auto", zoom: "auto", remember: true, night: false, sepia: false, spread: false, hscroll: false, autoUpdate: true, barPos: "top", recovery: false },
   (() => { try { return JSON.parse(localStorage.getItem("paker.reader.settings")) || {}; } catch { return {}; } })()
 );
 function saveSettings() {
@@ -80,6 +81,61 @@ let pdfDoc = null;
 let loadingTask = null;
 let doc = { name: "", path: "", size: 0, data: null };
 let dirty = false;
+const desktopRecovery = host.connected && host.kind !== "android";
+const recoveryStore = desktopRecovery ? createNativeRecoveryStore(host) : createRecoveryStore("reader");
+if (desktopRecovery) {
+  settings.recovery = false;
+  void recoveryStore.enabled().then(v => { settings.recovery = v; }).catch(e => console.warn(e));
+}
+let recoveryRunning = false, recoveryLastInput = Date.now();
+for (const type of ["pointerdown", "keydown", "input"]) window.addEventListener(type, () => { recoveryLastInput = Date.now(); }, true);
+async function removeRecovery(tab) {
+  try { if (tab?.recoveryStored) { await recoveryStore.remove(tab.recoveryId); tab.recoveryStored = false; } }
+  catch (e) { console.warn(e); toast(t("recoveryUnavailable"), 6000); }
+}
+async function storeRecovery(tab, bytes, manual = false) {
+  if (!settings.recovery || !tab?.recoveryAllowed || !bytes?.length) return false;
+  tab.lastRecovery = Date.now();
+  try {
+    await recoveryStore.put(tab.recoveryId ||= newRecoveryId(), tab.name, bytes);
+    tab.recoveryStored = true;
+    if (manual) toast(t("recoverySaved"));
+    return true;
+  } catch (e) { console.warn(e); toast(t(e.code || "recoveryUnavailable"), 6000); return false; }
+}
+async function backupRecovery(manual = false) {
+  if (!settings.recovery || !dirty || !pdfDoc || !activeTab?.recoveryAllowed) {
+    if (manual) toast(t("recoveryIgnored")); return false;
+  }
+  if (saving || switching || recoveryRunning || document.querySelector("dialog[open]")) {
+    if (manual) toast(t("recoveryBusy")); return false;
+  }
+  // Nie przerywaj pisania/rysowania na potrzeby kopii w tle.
+  if (!manual && (Date.now() - recoveryLastInput < 5000 || Date.now() - (activeTab.lastRecovery || 0) < 30000 ||
+    document.activeElement?.closest?.("input,textarea,[contenteditable=true]"))) return false;
+  const owner = activeTab;
+  owner.lastRecovery = Date.now();
+  recoveryRunning = true; saving = true; body.inert = true;
+  try {
+    const bytes = await documentBytes();
+    if (owner !== activeTab || !dirty) return false;
+    return await storeRecovery(owner, bytes, manual);
+  } finally { recoveryRunning = false; saving = false; body.inert = false; }
+}
+const recoveryPanel = recoveryUI({
+  store: recoveryStore, t, toast, enabled: () => !!settings.recovery,
+  toggle: async v => { settings.recovery = desktopRecovery ? await recoveryStore.setEnabled(v) : v; saveSettings(); },
+  backup: () => backupRecovery(true),
+  restore: async rec => {
+    await openData({ name: recoveryName(rec.name, t("recoverySuffix")), data: rec.bytes, recovered: true });
+    if (activeTab?.recovered) toast(t("recoveryLoaded"), 6000);
+  },
+  confirmDelete: async n => await confirmBox(t("recoveryTitle"), t("recoveryDeleteConfirm", { n }), [
+    { value: "cancel", label: t("cancel") }, { value: "ok", label: t("recoveryDelete"), primary: true },
+  ]) === "ok",
+});
+setInterval(() => { if (settings.recovery) void backupRecovery(); }, 15000);
+
 // karty: kilka otwartych dokumentów w jednym oknie
 let tabs = [];            // { id, name, path, data, dirty, pos, password }
 let activeTab = null;
@@ -179,7 +235,8 @@ const DOC_OPTS = {
 };
 
 /** Otwiera plik: w nowej karcie (replace – w miejscu bieżącego dokumentu). */
-async function openData({ name, path = "", data, replace = false }) {
+async function openData({ name, path = "", data, replace = false, recovered = false }) {
+  while (recoveryRunning) await new Promise(r => setTimeout(r, 50));
   if (saving) return;
   // kilka plików naraz – po kolei
   for (let i = 0; switching && i < 200; i++) await new Promise(r => setTimeout(r, 50));
@@ -192,10 +249,11 @@ async function openData({ name, path = "", data, replace = false }) {
   if (pdfDoc && prev) {
     if (replace) {
       if (!(await confirmDiscard())) return;
+      if (dirty) await removeRecovery(prev);
       rememberPosition();
     } else if (!(await stashActive())) return;
   }
-  const tab = { id: ++tabSeq, name: name || "dokument.pdf", path, data, dirty: false, pos: null };
+  const tab = { id: ++tabSeq, name: name || "dokument.pdf", path: recovered ? "" : path, data, dirty: recovered, recovered, recoveryId: newRecoveryId(), pos: null };
   if (replace && prev && tabs.includes(prev)) tabs[tabs.indexOf(prev)] = tab; else tabs.push(tab);
   activeTab = tab;
   const ok = await loadDoc(tab);
@@ -226,6 +284,7 @@ async function loadDoc(tab) {
     // getPermissions() zwraca tablicę również przy szyfrowaniu bez pytania o hasło.
     // Przy błędzie odczytu uprawnień nie próbujemy przepisywać PDF przez pdf-lib.
     customMarksAllowed = !tab.password && await pdf.getPermissions().then(p => p === null, () => false);
+    tab.recoveryAllowed = customMarksAllowed;
     pdf.annotationStorage.onSetModified = () => setDirty(true);
     // Serializacja może zresetować flagę PDF.js; tylko potwierdzony zapis czyści naszą flagę.
     pdf.annotationStorage.onResetModified = () => {};
@@ -269,6 +328,7 @@ async function stashActive() {
     if (!bytes) return false;
     tab.data = bytes;
     tab.dirty = true;
+    if (settings.recovery) await storeRecovery(tab, bytes);
   } else {
     tab.data = doc.data || tab.data;
     tab.dirty = false;
@@ -335,12 +395,15 @@ function renderTabs() {
 /** Przy zamykaniu okna: pyta o każdą kartę z niezapisanymi zmianami. */
 async function confirmAll() {
   if (saving) return false;
+  const discarded = [];
   for (const tb of [...tabs]) {
     const d = tb === activeTab ? dirty : tb.dirty;
     if (!d) continue;
     if (tb !== activeTab) await switchTab(tb);
     if (tb !== activeTab || !(await confirmDiscard())) return false;
+    if (dirty) discarded.push(tb);
   }
+  for (const tb of discarded) await removeRecovery(tb);
   return true;
 }
 
@@ -366,6 +429,7 @@ function askPassword(update, reason) {
 async function closeDocument(silent = false) {
   if (saving) return false;
   if (!silent && !(await confirmDiscard())) return false;
+  if (!silent && dirty) await removeRecovery(activeTab);
   rememberPosition();
   const idx = tabs.indexOf(activeTab);
   if (idx >= 0) tabs.splice(idx, 1);
@@ -491,6 +555,7 @@ async function save(saveAs) {
       await host.sendWithBlob({ cmd: "save", name: doc.name, path: doc.path, saveAs: !!saveAs || !doc.path }, bytes);
       if (!(await result)) return false;
     }
+    if (host.connected) await removeRecovery(activeTab);
     await afterSaved(bytes);
     return true;
   } catch (e) {
@@ -1915,6 +1980,62 @@ function renderMarks(idx) {
 }
 eventBus.on("pagerendered", ({ pageNumber }) => { if (markups.length) renderMarks(pageNumber - 1); });
 
+// Zarządzanie adnotacjami zapisanymi w PDF (nie tylko warstwą bieżącej sesji).
+async function applySavedMark(item, change) {
+  if (!pdfDoc || !customMarksAllowed || switching || saving) return false;
+  const tab = activeTab;
+  saving = true; body.inert = true;
+  try {
+    const old = await documentBytes();
+    if (!old || activeTab !== tab) return false;
+    const oldDirty = dirty;
+    const next = await updateSavedMarkup(old, item, change);
+    tab.pos = currentPos(); tab.dirty = true; tab.data = next;
+    if (!(await loadDoc(tab))) {
+      // Powrót do zserializowanego stanu sprzed operacji, włącznie z niezapisanymi formularzami.
+      tab.data = old; tab.dirty = oldDirty; await loadDoc(tab);
+      return false;
+    }
+    toast(t("savedMarksChanged"));
+    return true;
+  } catch (e) { console.error(e); toast(t("saveFailed", { e: e.message || e }), 6000); return false; }
+  finally { saving = false; body.inert = false; }
+}
+async function showSavedMarks() {
+  if (!pdfDoc || saving || switching) return;
+  if (!customMarksAllowed) return toast(t("encryptedMarks"), 6000);
+  const owner = activeTab, dlg = $("dlgSavedMarks"), list = $("savedMarksList");
+  list.replaceChildren(); $("savedMarksStatus").textContent = t("loading");
+  if (!dlg.open) dlg.showModal();
+  try {
+    const marks = await listSavedMarkups(doc.data);
+    if (owner !== activeTab || !dlg.open) return;
+    $("savedMarksStatus").textContent = marks.length ? String(marks.length) : t("savedMarksEmpty");
+    for (const item of marks) {
+      const row = document.createElement("div"); row.className = "recovery-row";
+      const text = document.createElement("div"), name = document.createElement("b"), detail = document.createElement("small");
+      name.textContent = t("pageShort", { p: item.page + 1 }) + " · " + t(item.type === "note" ? "toolNoteShort" : item.type === "underline" ? "toolUnderlineShort" : "toolStrikeShort");
+      detail.textContent = item.locked ? t("savedMarksLocked") : item.text; text.append(name, detail); row.append(text);
+      const addButton = (label, action) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t(label); b.onclick = action; row.append(b); };
+      addButton("savedMarksGo", () => { dlg.close(); pdfViewer.currentPageNumber = item.page + 1; });
+      if (!item.locked && item.type === "note") addButton("savedMarksEdit", async () => {
+        dlg.close(); const res = await noteDialog(item.text, item.color, false);
+        if (owner === activeTab && res.action === "ok" && res.text.trim()) await applySavedMark(item, { text: res.text, color: res.color });
+        if (owner === activeTab) await showSavedMarks();
+      });
+      if (!item.locked) addButton("recoveryDelete", async () => {
+        dlg.close();
+        const ok = await confirmBox(t("savedMarksTitle"), t("savedMarksDeleteConfirm"), [
+          { value: "cancel", label: t("cancel") }, { value: "ok", label: t("recoveryDelete"), primary: true },
+        ]);
+        if (owner === activeTab && ok === "ok") await applySavedMark(item, { delete: true });
+        if (owner === activeTab) await showSavedMarks();
+      });
+      list.append(row);
+    }
+  } catch (e) { console.error(e); $("savedMarksStatus").textContent = t("saveFailed", { e: e.message || e }); }
+}
+
 // ───────── menu i okna ─────────
 function toggleMenu(show) {
   const m = $("moreMenu");
@@ -1958,6 +2079,8 @@ $("moreMenu").addEventListener("click", async e => {
     case "saveAs": save(true); break;
     case "props": showProperties(); break;
     case "close": closeDocument(); break;
+    case "savedMarks": await showSavedMarks(); break;
+    case "recovery": await recoveryPanel.show(); break;
     case "settings": showSettings(); break;
     case "github": case "feedback": case "checkUpdate": go(act); break;
     case "about":
