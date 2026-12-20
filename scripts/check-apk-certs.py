@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Compare signer identities from successful apksigner verification.
-Accept the numbered and SDK-range signer labels used by Android build tools.
+Accept numbered, SDK-range and scheme-version signer labels used by Android build tools.
 Never use a public-key digest or source stamp as an APK signing certificate.
 """
 import re
 import sys
 from pathlib import Path
 
-PATTERN = re.compile(r"^\s*(Signer (?:#\d+|\(minSdkVersion=\d+,\s*maxSdkVersion=\d+\)))\s+certificate SHA-256 digest:\s*([0-9a-fA-F:]+)\s*$", re.MULTILINE)
+PATTERN = re.compile(r"^\s*(Signer (?:#\d+|\(minSdkVersion=\d+,\s*maxSdkVersion=\d+\))|V[1-9]\d*\.\d+ Signer:)\s+certificate SHA-256 digest:\s*([0-9a-fA-F:]+)\s*$", re.MULTILINE)
 
 def certificates(output):
     result = []
