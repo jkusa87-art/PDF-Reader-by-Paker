@@ -179,6 +179,7 @@ const DOC_OPTS = {
 
 /** Otwiera plik: w nowej karcie (replace – w miejscu bieżącego dokumentu). */
 async function openData({ name, path = "", data, replace = false }) {
+  if (saving) return;
   // kilka plików naraz – po kolei
   for (let i = 0; switching && i < 200; i++) await new Promise(r => setTimeout(r, 50));
   // ten sam plik jest już otwarty – przejdź do jego karty
@@ -191,7 +192,7 @@ async function openData({ name, path = "", data, replace = false }) {
     if (replace) {
       if (!(await confirmDiscard())) return;
       rememberPosition();
-    } else await stashActive();
+    } else if (!(await stashActive())) return;
   }
   const tab = { id: ++tabSeq, name: name || "dokument.pdf", path, data, dirty: false, pos: null };
   if (replace && prev && tabs.includes(prev)) tabs[tabs.indexOf(prev)] = tab; else tabs.push(tab);
@@ -253,26 +254,29 @@ async function loadDoc(tab) {
 /** Zapamiętuje stan bieżącej karty (z niezapisanymi zmianami) przed przejściem do innej. */
 async function stashActive() {
   const tab = activeTab;
-  if (!tab || !pdfDoc) return;
+  if (!tab || !pdfDoc) return true;
   rememberPosition();
   tab.name = doc.name;
   tab.path = doc.path;
   tab.pos = currentPos();
   if (dirty) {
-    tab.data = await documentBytes();
+    const bytes = await documentBytes();
+    if (!bytes) return false;
+    tab.data = bytes;
     tab.dirty = true;
   } else {
     tab.data = doc.data || tab.data;
     tab.dirty = false;
   }
+  return true;
 }
 function currentPos() {
   return { page: pdfViewer.currentPageNumber, scale: pdfViewer.currentScaleValue, rotation: pdfViewer.pagesRotation, top: container.scrollTop, left: container.scrollLeft };
 }
 
 async function switchTab(tab, skipStash = false) {
-  if (!tab || tab === activeTab || switching) return;
-  if (!skipStash) await stashActive();
+  if (!tab || tab === activeTab || switching || saving) return;
+  if (!skipStash && !(await stashActive())) return;
   activeTab = tab;
   const ok = await loadDoc(tab);
   if (!ok) {
@@ -325,11 +329,12 @@ function renderTabs() {
 
 /** Przy zamykaniu okna: pyta o każdą kartę z niezapisanymi zmianami. */
 async function confirmAll() {
+  if (saving) return false;
   for (const tb of [...tabs]) {
     const d = tb === activeTab ? dirty : tb.dirty;
     if (!d) continue;
     if (tb !== activeTab) await switchTab(tb);
-    if (!(await confirmDiscard())) return false;
+    if (tb !== activeTab || !(await confirmDiscard())) return false;
   }
   return true;
 }
@@ -354,6 +359,7 @@ function askPassword(update, reason) {
 }
 
 async function closeDocument(silent = false) {
+  if (saving) return false;
   if (!silent && !(await confirmDiscard())) return false;
   rememberPosition();
   const idx = tabs.indexOf(activeTab);
@@ -438,49 +444,66 @@ function commitEdits() {
 
 async function documentBytes() {
   commitEdits();
-  let bytes = null;
-  if (dirty || pdfDoc.annotationStorage.size > 0) {
-    try { bytes = await pdfDoc.saveDocument(); } catch (e) { console.error(e); }
+  const wasDirty = dirty || pdfDoc.annotationStorage.size > 0 || markups.length > 0;
+  try {
+    let bytes = doc.data ? doc.data.slice() : await pdfDoc.getData();
+    if (dirty || pdfDoc.annotationStorage.size > 0) {
+      bytes = await pdfDoc.saveDocument();
+      if (!bytes?.length) throw new Error(t("saveFailed", { e: "PDF" }));
+    }
+    if (markups.length) bytes = await bakeMarkups(bytes, markups);
+    return bytes;
+  } catch (e) {
+    console.error(e);
+    toast(e.code === "PAKER_ENCRYPTED_MARKUPS" ? t("encryptedMarks") : t("saveFailed", { e: e.message || e }), 8000);
+    return null;
+  } finally {
+    // pdf.js może wyczyścić flagę zmian podczas serializacji. Stan jest czysty
+    // dopiero po potwierdzonym zapisie (lub odrzuceniu zmian przez użytkownika).
+    if (wasDirty) setDirty(true, true);
   }
-  if (!bytes) bytes = doc.data ? doc.data.slice() : await pdfDoc.getData();
-  if (markups.length) {
-    try { bytes = await bakeMarkups(bytes, markups); }
-    catch (e) { console.error(e); toast(t("marksFailed"), 6000); }
-  }
-  return bytes;
 }
 
-let saveResolve = null;
+let saveResolve = null, saving = false;
 async function save(saveAs) {
-  if (!pdfDoc) return false;
-  const bytes = await documentBytes();
-  if (!host.connected) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-    a.download = doc.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-    afterSaved(bytes);
+  if (!pdfDoc || saving || switching) return false;
+  saving = true;
+  body.inert = true;
+  try {
+    const bytes = await documentBytes();
+    if (!bytes) return false;
+    if (!host.connected) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      a.download = doc.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } else {
+      const result = new Promise(r => { saveResolve = r; });
+      await host.sendWithBlob({ cmd: "save", name: doc.name, path: doc.path, saveAs: !!saveAs || !doc.path }, bytes);
+      if (!(await result)) return false;
+    }
+    await afterSaved(bytes);
     return true;
-  }
-  const result = new Promise(r => { saveResolve = r; });
-  await host.sendWithBlob({ cmd: "save", name: doc.name, path: doc.path, saveAs: !!saveAs || !doc.path }, bytes);
-  const ok = await result;
-  if (ok) afterSaved(bytes);
-  return ok;
+  } catch (e) {
+    console.error(e);
+    toast(t("saveFailed", { e: e.message || e }), 6000);
+    return false;
+  } finally { body.inert = false; saving = false; saveResolve = null; }
 }
 async function afterSaved(bytes) {
   doc.data = bytes.slice();
-  const hadMarks = markups.length > 0;
+  const hadEdits = dirty || markups.length || pdfDoc?.annotationStorage.size;
+  if (activeTab) {
+    activeTab.data = bytes.slice();
+    activeTab.dirty = false;
+    activeTab.pos = currentPos();
+  }
   markups = [];
   pdfDoc?.annotationStorage.resetModified();
   setDirty(false);
-  if (activeTab) { activeTab.data = bytes.slice(); activeTab.dirty = false; }
-  // podkreślenia i notatki są już w pliku – wczytaj go jeszcze raz, żeby pokazał je silnik PDF
-  if (hadMarks && activeTab) {
-    activeTab.pos = currentPos();
-    await loadDoc(activeTab);
-  }
+  // Kolejny zapis musi pochodzić z ostatniego zapisanego dokumentu.
+  if (hadEdits && activeTab) await loadDoc(activeTab);
 }
 host.on("saved", m => {
   if (m.name) doc.name = m.name;
@@ -502,6 +525,7 @@ async function print() {
   if (host.kind === "android") {
     // Android WebView nie drukuje – drukuje system z pliku PDF (z adnotacjami)
     const bytes = await documentBytes();
+    if (!bytes) return;
     return host.sendWithBlob({ cmd: "print", name: doc.name }, bytes);
   }
   commitEdits();
@@ -514,13 +538,16 @@ async function print() {
   // z podkreśleniami i notatkami drukujemy kopię pliku, w której już są
   let src = pdfDoc, tmp = null;
   if (markups.length) {
-    try { tmp = await pdfjsLib.getDocument({ data: await documentBytes(), ...DOC_OPTS }).promise; src = tmp; } catch (e) { console.warn(e); }
+    const bytes = await documentBytes();
+    if (!bytes) { $("loading").hidden = true; return; }
+    try { tmp = await pdfjsLib.getDocument({ data: bytes, password: activeTab?.password, ...DOC_OPTS }).promise; src = tmp; }
+    catch (e) { console.warn(e); $("loading").hidden = true; toast(t("saveFailed", { e: e.message || e }), 6000); return; }
   }
   try {
     for (let i = 1; i <= src.numPages; i++) {
       label.textContent = t("printPreparing", { p: Math.round((i - 1) / src.numPages * 100) });
       const page = await src.getPage(i);
-      const vp = page.getViewport({ scale: 150 / 72, rotation: pdfViewer.pagesRotation });
+      const vp = page.getViewport({ scale: 150 / 72, rotation: (page.rotate + pdfViewer.pagesRotation) % 360 });
       const canvas = document.createElement("canvas");
       canvas.width = Math.floor(vp.width);
       canvas.height = Math.floor(vp.height);
@@ -561,6 +588,7 @@ async function merge() {
   }
   if (dirty || !doc.path) {
     const bytes = await documentBytes();
+    if (!bytes) return;
     await host.sendWithBlob({ cmd: "merge", name: doc.name }, bytes);
   } else {
     host.send({ cmd: "merge", name: doc.name, path: doc.path });
@@ -702,9 +730,9 @@ async function renderThumb(el) {
   el.dataset.done = "1";
   thumbObserver.unobserve(el);
   const page = await pdfDoc.getPage(+el.dataset.page);
-  const vp0 = page.getViewport({ scale: 1, rotation: pdfViewer.pagesRotation });
+  const vp0 = page.getViewport({ scale: 1, rotation: (page.rotate + pdfViewer.pagesRotation) % 360 });
   const scale = 140 / vp0.width * (window.devicePixelRatio || 1);
-  const vp = page.getViewport({ scale, rotation: pdfViewer.pagesRotation });
+  const vp = page.getViewport({ scale, rotation: (page.rotate + pdfViewer.pagesRotation) % 360 });
   const c = document.createElement("canvas");
   c.width = Math.floor(vp.width);
   c.height = Math.floor(vp.height);
@@ -854,6 +882,10 @@ let currentTool = "select";
 
 async function selectTool(name) {
   if (!pdfDoc) return;
+  if (activeTab?.password && ["note", "underline", "strike"].includes(name)) {
+    toast(t("encryptedMarks"), 8000);
+    return;
+  }
   currentTool = name;
   for (const b of document.querySelectorAll("#tools .tool[data-tool]")) b.classList.toggle("active", b.dataset.tool === name);
   container.classList.toggle("hand", name === "hand");
@@ -1966,6 +1998,7 @@ $("btnPrint").onclick = print;
 $("btnMerge").onclick = merge;
 $("btnShare").onclick = async () => {
   const bytes = await documentBytes();
+  if (!bytes) return;
   host.sendWithBlob({ cmd: "share", name: doc.name }, bytes);
 };
 

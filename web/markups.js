@@ -43,8 +43,16 @@ export function quadsRect(quads, pad = 1) {
 /** Dopisuje znaczniki do pliku PDF i zwraca nowe bajty. */
 export async function bakeMarkups(bytes, markups) {
   if (!markups?.length) return bytes;
-  const { PDFDocument, PDFName, PDFString, PDFHexString } = await pdfLib();
-  const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
+  const { PDFDocument, PDFName, PDFString, PDFHexString, EncryptedPDFError } = await pdfLib();
+  let pdf;
+  try { pdf = await PDFDocument.load(bytes, { updateMetadata: false }); }
+  catch (e) {
+    if (e instanceof EncryptedPDFError) {
+      const error = new Error("Custom annotations in encrypted PDF are not supported");
+      error.code = "PAKER_ENCRYPTED_MARKUPS"; throw error;
+    }
+    throw e;
+  }
   const ctx = pdf.context;
   const pages = pdf.getPages();
   for (const m of markups) {
