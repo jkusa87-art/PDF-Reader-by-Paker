@@ -80,3 +80,7 @@ Linux AppImage replaces itself and the .deb package opens in your package instal
 ### Annotations (0.11.6)
 New notes, underlines and strikeouts (including edits/deletions before saving) share the PDF.js undo/redo history with native annotations. Changes remain dirty until saving is confirmed. Saving or reopening resets the history. Custom annotations in encrypted PDFs (including an empty user password) remain blocked to preserve file protection.
 
+### Recovery copies (0.11.7)
+
+Enable recovery in the menu to keep the last completed PDF snapshot locally. Copies are not additionally encrypted, are limited to 8 snapshots, 32 MiB each and 96 MiB total, and are not created for protected documents. Recovery opens a separate unsaved document rather than overwriting the original. Desktop recovery survives app restarts; browser storage can be cleared by the browser. Delete unwanted copies in the recovery menu.
+Saved Paker notes can be edited and Paker notes, underlines and strike-throughs removed through the saved annotations menu. Editing saved annotations starts a new undo history. This does not redact page content.

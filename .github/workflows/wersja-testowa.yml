@@ -23,6 +23,12 @@ jobs:
           node-version: '22'
       - run: bash scripts/fetch-pdfjs.sh
       - run: node --test tests/*.test.mjs
+      - run: python3 -m unittest discover -s tests -p test_release.py
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: printf '%s\n' '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}' > global.json
+      - run: dotnet run --project tests/RecoveryNative/RecoveryNative.csproj
 
   windows:
     needs: qa

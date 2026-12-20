@@ -117,3 +117,61 @@ export function screenLines(m, viewport) {
   }
   return out;
 }
+
+// Operacje tylko na adnotacjach utworzonych przez Paker, nie na cudzych formularzach.
+// Id jest lokalny do strony; nie usuwamy obiektów na podstawie samej nazwy.
+const AUTHOR = "PDF Reader by Paker";
+function textOf(x) { try { return x?.decodeText?.() || ""; } catch { return ""; } }
+async function openSaved(bytes) {
+  const L = await pdfLib();
+  return { L, pdf: await L.PDFDocument.load(bytes, { updateMetadata: false }) };
+}
+function findSaved(pdf, L, index) {
+  const N = L.PDFName.of, page = pdf.getPages()[index];
+  const annots = page?.node.Annots()?.asArray() || [];
+  const out = [];
+  for (const [i, ref] of annots.entries()) {
+    const d = pdf.context.lookup(ref);
+    if (!(d instanceof L.PDFDict) || textOf(d.get(N("T"))) !== AUTHOR) continue;
+    const id = textOf(d.get(N("NM")));
+    const type = { "/Text": "note", "/Underline": "underline", "/StrikeOut": "strike" }[String(d.get(N("Subtype")))];
+    if (!id || !type) continue;
+    const flags = d.lookupMaybe(N("F"), L.PDFNumber)?.asNumber() || 0;
+    // PDF ma flagi ReadOnly=64, Locked=128, LockedContents=512. Nie obchodzimy ich.
+    const locked = !!(flags & (64 | 128 | 512));
+    const col = d.lookupMaybe(N("C"), L.PDFArray)?.asArray() || [];
+    const rgb = col.length === 3 ? col.map(x => Math.max(0, Math.min(255, Math.round((pdf.context.lookup(x)?.asNumber?.() || 0) * 255)))) : [255, 213, 79];
+    const color = "#" + rgb.map(x => x.toString(16).padStart(2, "0")).join("");
+    out.push({ ref, index: i, d, item: { id, page: index, type, text: textOf(d.get(N("Contents"))), color, locked } });
+  }
+  return out;
+}
+/** Zwraca listę zapisanych własnych adnotacji bez zmian w pliku. */
+export async function listSavedMarkups(bytes) {
+  const { pdf, L } = await openSaved(bytes);
+  const items = [];
+  for (let i = 0; i < pdf.getPageCount(); i++) items.push(...findSaved(pdf, L, i).map(x => x.item));
+  return items;
+}
+/** Edycja treści/koloru notatki lub usunięcie własnego znacznika z listy adnotacji. */
+export async function updateSavedMarkup(bytes, key, change) {
+  const { pdf, L } = await openSaved(bytes), N = L.PDFName.of;
+  const matches = findSaved(pdf, L, key.page).filter(x => x.item.id === key.id);
+  if (matches.length !== 1) throw new Error("Saved annotation missing or ambiguous");
+  const x = matches[0];
+  if (x.item.locked) throw new Error("Saved annotation is locked");
+  if (change.delete) {
+    // Pozostaw innym adnotacjom i formularzom wszystkie ich referencje.
+    // To usunięcie adnotacji z widoku, NIE redakcja poufnych danych.
+    pdf.getPage(key.page).node.Annots().remove(x.index);
+  } else {
+    if (x.item.type !== "note") throw new Error("Only note text can be edited");
+    if (typeof change.text !== "string" || !change.text.trim()) throw new Error("Empty note");
+    if (!/^#[0-9a-f]{6}$/i.test(change.color)) throw new Error("Invalid note colour");
+    x.d.set(N("Contents"), L.PDFHexString.fromText(change.text.trim()));
+    x.d.set(N("C"), pdf.context.obj(hexToRgb(change.color)));
+    if (change.color.toLowerCase() !== x.item.color) x.d.delete(N("AP"));
+    x.d.set(N("M"), L.PDFString.of(pdfDate()));
+  }
+  return pdf.save({ updateFieldAppearances: false });
+}

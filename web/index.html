@@ -221,6 +221,7 @@
   <button data-act="prevFile" class="needs-doc needs-siblings"><svg><use href="#i-file-prev"/></svg><span data-l="prevFile"></span></button>
   <button data-act="nextFile" class="needs-doc needs-siblings"><svg><use href="#i-file-next"/></svg><span data-l="nextFile"></span></button>
   <hr class="needs-doc">
+  <button data-act="savedMarks" class="needs-doc"><svg><use href="#i-note"/></svg><span data-l="savedMarksTitle"></span></button>
   <button data-act="saveAs" class="needs-doc"><svg><use href="#i-save"/></svg><span data-l="saveAs"></span></button>
   <button data-act="props" class="needs-doc"><svg><use href="#i-info"/></svg><span data-l="properties"></span></button>
   <button data-act="close" class="needs-doc"><svg><use href="#i-close"/></svg><span data-l="closeDoc"></span></button>
@@ -229,6 +230,7 @@
   <button data-act="feedback"><svg><use href="#i-chat"/></svg><span data-l="feedback"></span></button>
   <button data-act="github"><svg><use href="#i-github"/></svg><span data-l="github"></span></button>
   <hr>
+  <button data-act="recovery"><svg><use href="#i-save"/></svg><span data-l="recoveryTitle"></span></button>
   <button data-act="settings"><svg><use href="#i-gear"/></svg><span data-l="settings"></span></button>
   <button data-act="about"><img src="img/logo.svg" alt=""><span data-l="about"></span></button>
 </div>
@@ -311,6 +313,28 @@
     <h3 data-l="properties"></h3>
     <table id="propsTable"></table>
     <div class="buttons"><button value="ok" class="primary" data-l="close"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgSavedMarks" class="dlg">
+  <form method="dialog">
+    <h3 data-l="savedMarksTitle"></h3>
+    <p class="muted small" data-l="savedMarksHint"></p>
+    <p id="savedMarksStatus" class="muted small" role="status"></p>
+    <div id="savedMarksList" style="max-height:42vh;overflow-y:auto"></div>
+    <div class="buttons"><button value="close" class="primary" data-l="close"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgRecovery" class="dlg">
+  <form method="dialog">
+    <h3 data-l="recoveryTitle"></h3>
+    <label class="chk"><input id="setRecovery" type="checkbox"><span data-l="recoveryEnable"></span></label>
+    <p class="muted small" data-l="recoveryPrivacy"></p>
+    <button id="recoveryNow" type="button" data-l="recoveryNow"></button>
+    <p id="recoveryStatus" class="muted small" role="status"></p>
+    <div id="recoveryList"></div>
+    <div class="buttons"><button value="close" class="primary" data-l="close"></button></div>
   </form>
 </dialog>
 
