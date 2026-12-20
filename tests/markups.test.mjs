@@ -25,3 +25,13 @@ test('encrypted file rejects unsafe rewrite rather than returning an unprotected
   const d=await L.PDFDocument.load(await fixture());d.encrypt({userPassword:'test',ownerPassword:'test'});
   const b=await d.save();await assert.rejects(bakeMarkups(b,[mark('note')]));
 });
+test('invalid page and geometry fail instead of silently losing an annotation',async()=>{
+ const b=await fixture();
+ await assert.rejects(bakeMarkups(b,[{...mark('note'),page:20}]),/missing page/);
+ await assert.rejects(bakeMarkups(b,[{...mark('underline'),quads:[[1,2]]}]),/geometry/);
+ await assert.rejects(bakeMarkups(b,[mark('unknown')]),/geometry/);
+});
+test('passwordless-user encrypted PDF still rejects custom markup rewrite',async()=>{
+ const d=await L.PDFDocument.load(await fixture());d.encrypt({userPassword:'',ownerPassword:'owner-only'});
+ await assert.rejects(bakeMarkups(await d.save(),[mark('note')]),e=>e.code==='PAKER_ENCRYPTED_MARKUPS');
+});

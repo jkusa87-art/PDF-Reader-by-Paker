@@ -5,6 +5,7 @@ export const NAMES = { pl: "Polski", en: "English", de: "Deutsch", fr: "Françai
 
 const T = {
   pl: {
+    marksNotReady: "Poczekaj na załadowanie narzędzi adnotacji.",
     toolbarPos: "Położenie paska narzędzi",
     barTop: "U góry",
     barRight: "Z prawej strony",
@@ -117,6 +118,7 @@ const T = {
     ctxCopy: "Kopiuj", ctxCut: "Wytnij", ctxPaste: "Wklej", ctxSelectAll: "Zaznacz wszystko", ctxFind: "Szukaj zaznaczonego tekstu", copied: "Skopiowano do schowka",
   },
   en: {
+    marksNotReady: "Wait for the annotation tools to finish loading.",
     toolbarPos: "Toolbar position",
     barTop: "At the top",
     barRight: "On the right",

@@ -57,7 +57,11 @@ export async function bakeMarkups(bytes, markups) {
   const pages = pdf.getPages();
   for (const m of markups) {
     const page = pages[m.page];
-    if (!page) continue;
+    if (!page) throw new Error("Annotation refers to a missing page");
+    if (m.type === "note" ? (!Array.isArray(m.rect) || m.rect.length !== 4 || !m.rect.every(Number.isFinite)) :
+      (!["underline", "strike"].includes(m.type) || !m.quads?.length || m.quads.some(q => q.length !== 8 || !q.every(Number.isFinite)))) {
+      throw new Error("Invalid annotation geometry");
+    }
     const [r, g, b] = hexToRgb(m.color);
     let dict;
     if (m.type === "note") {
@@ -99,7 +103,7 @@ export async function bakeMarkups(bytes, markups) {
     }
     page.node.addAnnot(ctx.register(dict));
   }
-  return await pdf.save();
+  return await pdf.save({ updateFieldAppearances: false });
 }
 
 /** Położenie linii znacznika w ułamkach strony (do rysowania na ekranie). */

@@ -85,6 +85,7 @@ let tabs = [];            // { id, name, path, data, dirty, pos, password }
 let activeTab = null;
 let tabSeq = 0;
 let switching = false;
+let customMarksAllowed = false;
 let markups = [];         // podkreślenia, przekreślenia i notatki bieżącego dokumentu (jeszcze nie w pliku)
 let pendingPos = null;    // położenie do odtworzenia po przełączeniu karty
 let textCache = new Map();
@@ -222,8 +223,12 @@ async function loadDoc(tab) {
     };
     const pdf = await loadingTask.promise;
     pdfDoc = pdf;
+    // getPermissions() zwraca tablicę również przy szyfrowaniu bez pytania o hasło.
+    // Przy błędzie odczytu uprawnień nie próbujemy przepisywać PDF przez pdf-lib.
+    customMarksAllowed = !tab.password && await pdf.getPermissions().then(p => p === null, () => false);
     pdf.annotationStorage.onSetModified = () => setDirty(true);
-    pdf.annotationStorage.onResetModified = () => { if (!markups.length) setDirty(false); };
+    // Serializacja może zresetować flagę PDF.js; tylko potwierdzony zapis czyści naszą flagę.
+    pdf.annotationStorage.onResetModified = () => {};
     body.classList.remove("no-doc");
     pdfViewer.setDocument(pdf);
     linkService.setDocument(pdf);
@@ -383,6 +388,9 @@ async function unloadViewer() {
   pdfViewer.setDocument(null);
   linkService.setDocument(null);
   markups = [];
+  customMarksAllowed = false;
+  uiManager = null;
+  $("btnUndo").disabled = $("btnRedo").disabled = true;
   textCache = new Map();
   $("thumbs").textContent = "";
   $("outline").textContent = "";
@@ -882,8 +890,12 @@ let currentTool = "select";
 
 async function selectTool(name) {
   if (!pdfDoc) return;
-  if (activeTab?.password && ["note", "underline", "strike"].includes(name)) {
+  if (!customMarksAllowed && ["note", "underline", "strike"].includes(name)) {
     toast(t("encryptedMarks"), 8000);
+    return;
+  }
+  if (["note", "underline", "strike"].includes(name) && !uiManager) {
+    toast(t("marksNotReady"), 4000);
     return;
   }
   currentTool = name;
@@ -1000,8 +1012,12 @@ $("imageInput").addEventListener("change", async e => {
   e.target.value = "";
   if (f) { await insertImage(f, f.name); toast(t("imageAdded")); }
 });
-$("btnUndo").onclick = () => eventBus.dispatch("editingaction", { source: null, name: "undo" });
-$("btnRedo").onclick = () => eventBus.dispatch("editingaction", { source: null, name: "redo" });
+$("btnUndo").onclick = () => runHistory(false);
+$("btnRedo").onclick = () => runHistory(true);
+function runHistory(redo) {
+  if (!uiManager || saving || switching || $(redo ? "btnRedo" : "btnUndo").disabled) return;
+  if (redo) uiManager.redo(); else uiManager.undo();
+}
 $("btnUndo").disabled = $("btnRedo").disabled = true;
 
 // rączka: przesuwanie strony myszą
@@ -1701,10 +1717,27 @@ async function captureArea(r) {
 const markId = () => "pk-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function toolColor(name) { return toolState[name]?.color || TOOL_OPTS[name].colors[0]; }
 
+// Jeden stos PDF.js dla adnotacji własnych i natywnych, w kolejności wykonania.
+// Identyfikator dokumentu zabezpiecza przed zastosowaniem komendy do innej karty.
+function changeMarkups(next) {
+  if (!uiManager || !pdfDoc || !customMarksAllowed || saving || switching) return false;
+  const owner = pdfDoc;
+  const before = markups;
+  function apply(state) {
+    if (owner !== pdfDoc) return;
+    const touched = new Set([...markups, ...state].map(m => m.page));
+    markups = state;
+    for (const page of touched) renderMarks(page);
+    setDirty(true);
+  }
+  uiManager.addCommands({ cmd: () => apply(next), undo: () => apply(before), mustExec: true });
+  return true;
+}
+
 /** Zamienia zaznaczony tekst na podkreślenie / przekreślenie. */
 function markSelection(type) {
   const sel = window.getSelection();
-  if (!pdfDoc || !sel || sel.isCollapsed || !sel.rangeCount) return false;
+  if (!pdfDoc || !customMarksAllowed || !uiManager || !sel || sel.isCollapsed || !sel.rangeCount) return false;
   const range = sel.getRangeAt(0);
   const anc = range.commonAncestorContainer;
   const nodes = [];
@@ -1733,7 +1766,7 @@ function markSelection(type) {
       perPage.get(idx).push({ l: (cr.left - pb.left) * kx, t: (cr.top - pb.top) * ky, r: (cr.right - pb.left) * kx, b: (cr.bottom - pb.top) * ky });
     }
   }
-  let added = 0;
+  const added = [];
   for (const [idx, rects] of perPage) {
     if (!rects.length) continue;
     // sklejenie kawałków w wiersze
@@ -1751,15 +1784,10 @@ function markSelection(type) {
     const vp = pdfViewer.getPageView(idx).viewport;
     const P = (x, y) => vp.convertToPdfPoint(x, y);
     const quads = lines.map(l => [...P(l.l, l.t), ...P(l.r, l.t), ...P(l.l, l.b), ...P(l.r, l.b)]);
-    markups.push({ id: markId(), page: idx, type, color: toolColor(type), quads });
-    renderMarks(idx);
-    added++;
+    added.push({ id: markId(), page: idx, type, color: toolColor(type), quads });
   }
-  if (added) {
-    sel.removeAllRanges();
-    setDirty(true);
-  }
-  return added > 0;
+  if (added.length && changeMarkups([...markups, ...added])) { sel.removeAllRanges(); return true; }
+  return false;
 }
 container.addEventListener("mouseup", e => {
   if (e.button !== 0 || (currentTool !== "underline" && currentTool !== "strike")) return;
@@ -1781,13 +1809,13 @@ container.addEventListener("click", async e => {
   const pv = pdfViewer.getPageView(idx);
   const b = pageDiv.getBoundingClientRect();
   const [x, y] = pv.viewport.convertToPdfPoint((e.clientX - b.left) * pv.viewport.width / b.width, (e.clientY - b.top) * pv.viewport.height / b.height);
+  const owner = pdfDoc;
   const res = await noteDialog("", toolColor("note"), false);
+  if (owner !== pdfDoc) return;
   selectTool("select");
   if (res.action !== "ok" || !res.text.trim()) return;
   const m = { id: markId(), page: idx, type: "note", color: res.color, rect: [x, y - 20, x + 20, y], text: res.text.trim() };
-  markups.push(m);
-  renderMarks(idx);
-  setDirty(true);
+  changeMarkups([...markups, m]);
 });
 
 function noteDialog(text, color, canDelete) {
@@ -1813,19 +1841,17 @@ function noteDialog(text, color, canDelete) {
   });
 }
 async function editNote(m) {
+  const owner = pdfDoc;
   const res = await noteDialog(m.text, m.color, true);
+  if (owner !== pdfDoc || !markups.some(x => x.id === m.id)) return;
   if (res.action === "delete") return removeMark(m);
   if (res.action !== "ok") return;
   if (!res.text.trim()) return removeMark(m);
-  m.text = res.text.trim();
-  m.color = res.color;
-  renderMarks(m.page);
-  setDirty(true);
+  if (m.text === res.text.trim() && m.color === res.color) return;
+  changeMarkups(markups.map(x => x.id === m.id ? { ...x, text: res.text.trim(), color: res.color } : x));
 }
 function removeMark(m) {
-  markups = markups.filter(x => x !== m);
-  renderMarks(m.page);
-  setDirty(true);
+  changeMarkups(markups.filter(x => x.id !== m.id));
 }
 /** Znacznik pod kursorem (do menu pod prawym przyciskiem). */
 function markAt(e) {
@@ -2027,7 +2053,10 @@ window.addEventListener("keydown", e => {
     if (e.shiftKey) openSibling(step); else cycleTab(step);
     return;
   }
-  if (inField) return;
+  if (inField || e.target.closest?.("dialog")) return;
+  if (!e.defaultPrevented && mod && (k === "z" || k === "y") && pdfViewer.annotationEditorMode === ED.NONE) {
+    e.preventDefault(); runHistory(k === "y" || e.shiftKey); return;
+  }
   if (mod && k === "a") { e.preventDefault(); selectAllPageText(window.getSelection()?.anchorNode?.parentElement); return; }
   if (e.key === "Escape") {
     if (fullscreen) setFullscreen(false);
