@@ -58,6 +58,14 @@ o płatną subskrypcję, żeby podpisać dokument. **PDF Reader by Paker** robi 
 - 🌗 jasny i ciemny motyw, 14 języków
 - ⭐ może być domyślnym programem do PDF (dwuklik otwiera plik)
 
+## Ważne ograniczenia edycji
+
+Podkreślenia, przekreślenia i notatki dodawane własnymi narzędziami nie są jeszcze zapisywane do zaszyfrowanych PDF-ów. Program informuje o tym i nie zapisuje pliku z pominięciem zmian. W razie uprawnień użytkownik może zdjąć hasło w PDF Editor by Paker. Podpis odręczny nie jest podpisem cyfrowym.
+
+## Testy regresji
+
+Po pobraniu zależności (`bash scripts/fetch-pdfjs.sh`) uruchom `node --test tests/*.test.mjs`. Wydania wymagają przejścia tych testów.
+
 ## Opinie, błędy, pomysły
 
 Program ma w menu **⋮ → Wyślij opinię / zgłoś błąd** – otwiera gotowy formularz na GitHubie:

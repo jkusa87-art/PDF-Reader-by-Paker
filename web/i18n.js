@@ -113,6 +113,7 @@ const T = {
     ctxEditNote: "Edytuj notatkę",
     ctxDeleteMark: "Usuń adnotację",
     marksFailed: "Nie udało się zapisać podkreśleń i notatek w pliku.",
+    encryptedMarks: "Podkreślenia, przekreślenia i notatki w zaszyfrowanym PDF nie są jeszcze obsługiwane. Zdejmij hasło w edytorze PDF, jeśli masz do tego uprawnienia.",
     ctxCopy: "Kopiuj", ctxCut: "Wytnij", ctxPaste: "Wklej", ctxSelectAll: "Zaznacz wszystko", ctxFind: "Szukaj zaznaczonego tekstu", copied: "Skopiowano do schowka",
   },
   en: {
@@ -224,6 +225,7 @@ const T = {
     ctxEditNote: "Edit note",
     ctxDeleteMark: "Delete annotation",
     marksFailed: "Could not save the underlines and notes in the file.",
+    encryptedMarks: "Underlines, strikeouts and notes in encrypted PDFs are not yet supported. Remove the password in the PDF editor if you have permission.",
     ctxCopy: "Copy", ctxCut: "Cut", ctxPaste: "Paste", ctxSelectAll: "Select all", ctxFind: "Find selected text", copied: "Copied to clipboard",
   },
 };

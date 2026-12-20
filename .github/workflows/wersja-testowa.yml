@@ -13,7 +13,19 @@ on:
         default: '0.9.0'
 
 jobs:
+  qa:
+    name: Testy regresji PDF
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/fetch-pdfjs.sh
+      - run: node --test tests/*.test.mjs
+
   windows:
+    needs: qa
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +95,7 @@ jobs:
           retention-days: 14
 
   android:
+    needs: qa
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -150,6 +163,7 @@ jobs:
           retention-days: 30
 
   linux:
+    needs: qa
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
