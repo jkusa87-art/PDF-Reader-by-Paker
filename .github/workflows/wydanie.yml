@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
       - run: bash scripts/fetch-pdfjs.sh
       - run: node --test tests/*.test.mjs
-      - run: python3 -m unittest discover -s tests -p test_release.py
+      - run: python3 -m unittest discover -s tests -p "test_*.py"
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -194,17 +194,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK_SIGNER="$(find "${ANDROID_HOME:?}" -path '*/build-tools/*/apksigner' -type f | sort -V | tail -1)"
-          test -x "$APK_SIGNER"
-          "$APK_SIGNER" verify --print-certs "PDFReader-Android.apk" > current-cert.txt
+          APK_SIGNER="$(find -L "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -x "$APK_SIGNER" || { echo "::error::Brak apksigner"; exit 1; }
+          echo "Weryfikacja nowego APK przez $APK_SIGNER"
+          "$APK_SIGNER" verify --verbose --print-certs "PDFReader-Android.apk" | tee current-cert.txt
           mkdir -p "$RUNNER_TEMP/previous-apk"
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern "PDFReader-Android.apk" --dir "$RUNNER_TEMP/previous-apk"
-          "$APK_SIGNER" verify --print-certs "$RUNNER_TEMP/previous-apk/PDFReader-Android.apk" > previous-cert.txt
-          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' current-cert.txt | sort > current-sha.txt
-          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' previous-cert.txt | sort > previous-sha.txt
-          test -s current-sha.txt
-          diff -u previous-sha.txt current-sha.txt
-          cat current-sha.txt
+          PREVIOUS=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          echo "Pobieranie poprzedniego wydania: $PREVIOUS"
+          test -n "$PREVIOUS"
+          gh release download "$PREVIOUS" --repo "$GITHUB_REPOSITORY" --pattern "PDFReader-Android.apk" --dir "$RUNNER_TEMP/previous-apk"
+          "$APK_SIGNER" verify --verbose --print-certs "$RUNNER_TEMP/previous-apk/PDFReader-Android.apk" | tee previous-cert.txt
+          python3 scripts/check-apk-certs.py previous-cert.txt current-cert.txt
 
       - name: Przekazanie podpisanych APK
         uses: actions/upload-artifact@v4
