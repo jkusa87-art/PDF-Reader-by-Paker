@@ -5,9 +5,9 @@
 name: Wydanie
 
 on:
+  pull_request:
   push:
-    tags: ['v*']
-    branches: ['wydaj-*']
+    branches: ['wydaj-v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -15,7 +15,7 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   qa:
@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Spójność wersji projektu
+        run: python3 scripts/check-apk-version.py projects
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -39,12 +41,16 @@ jobs:
     needs: qa
     runs-on: windows-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Znacznik wydania
         shell: bash
         run: |
-          T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            T="v$(python3 scripts/check-apk-version.py projects)"
+          else
+            T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          fi
           echo "TAG=$T" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -116,6 +122,12 @@ jobs:
             echo "Pozostałe pliki (wersja przenośna, .deb, tar.gz, pakiet MSIX dla Microsoft Store) są niżej w sekcji Assets."
             echo
           } > release-body.md
+          {
+            echo "Wydanie techniczne: ściśle rosnący versionCode APK oraz kontrola plików pobranych z wydania roboczego."
+            echo
+            echo "Maintenance release: strictly increasing APK versionCode and verification of files re-downloaded from the draft release."
+            echo
+          } >> release-body.md
 
       - name: Przekazanie kompletnej paczki Windows
         uses: actions/upload-artifact@v4
@@ -131,14 +143,20 @@ jobs:
 
   android:
     needs: qa
+    outputs:
+      previous: ${{ steps.apkcheck.outputs.previous }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Znacznik wydania
         shell: bash
         run: |
-          T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            T="v$(python3 scripts/check-apk-version.py projects)"
+          else
+            T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          fi
           echo "TAG=$T" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
 
       - name: Czy jest klucz do podpisu?
         id: key
@@ -188,23 +206,28 @@ jobs:
           mkdir -p sklep-play && cp play/*-Signed.aab "sklep-play/PDFReader-$V-GooglePlay.aab"
           rm -f "$RUNNER_TEMP/paker.keystore"
 
-      - name: Weryfikacja podpisu APK i zgodności z poprzednim wydaniem
+      - name: Weryfikacja podpisu, pakietu i rosnącej wersji APK
+        id: apkcheck
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           APK_SIGNER="$(find -L "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          AAPT="$(find -L "${ANDROID_HOME:?}/build-tools" -name aapt -type f | sort -V | tail -1)"
           test -x "$APK_SIGNER" || { echo "::error::Brak apksigner"; exit 1; }
+          test -x "$AAPT" || { echo "::error::Brak aapt"; exit 1; }
           echo "Weryfikacja nowego APK przez $APK_SIGNER"
           "$APK_SIGNER" verify --verbose --print-certs "PDFReader-Android.apk" | tee current-cert.txt
           mkdir -p "$RUNNER_TEMP/previous-apk"
           PREVIOUS=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
           echo "Pobieranie poprzedniego wydania: $PREVIOUS"
           test -n "$PREVIOUS"
+          echo "previous=$PREVIOUS" >> "$GITHUB_OUTPUT"
           gh release download "$PREVIOUS" --repo "$GITHUB_REPOSITORY" --pattern "PDFReader-Android.apk" --dir "$RUNNER_TEMP/previous-apk"
           "$APK_SIGNER" verify --verbose --print-certs "$RUNNER_TEMP/previous-apk/PDFReader-Android.apk" | tee previous-cert.txt
           python3 scripts/check-apk-certs.py previous-cert.txt current-cert.txt
+          python3 scripts/check-apk-version.py apk "${TAG#v}" "$AAPT" "$RUNNER_TEMP/previous-apk/PDFReader-Android.apk" PDFReader-Android.apk
 
       - name: Przekazanie podpisanych APK
         uses: actions/upload-artifact@v4
@@ -225,12 +248,16 @@ jobs:
     needs: qa
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - name: Znacznik wydania
         shell: bash
         run: |
-          T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            T="v$(python3 scripts/check-apk-version.py projects)"
+          else
+            T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          fi
           echo "TAG=$T" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -259,6 +286,9 @@ jobs:
 
   publish:
     needs: [windows, android, linux]
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'wydaj-v')
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -276,8 +306,12 @@ jobs:
       - name: Publikuj dopiero po przesłaniu wszystkich pakietów
         env:
           GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ needs.android.outputs.previous }}
         run: |
           set -euo pipefail
+          [[ "$GITHUB_REF_NAME" == "wydaj-$TAG" ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          [[ "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" == "$PREVIOUS" ]]
           # Nie zmieniaj istniejącego wydania, również szkicu – zapobiega nadpisaniu paczek.
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::Wydanie lub szkic o tym tagu już istnieje"; exit 1
@@ -292,4 +326,11 @@ jobs:
           remote = {a["name"]: a["size"] for a in x["assets"]}
           assert x["isDraft"] and local == remote, "Incomplete draft release"
           VERIFY
+          rm -rf verified
+          mkdir verified
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir verified
+          diff -qr release-files verified
+          (cd verified && sha256sum --check SHA256SUMS.txt)
+          [[ "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" == "$PREVIOUS" ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
