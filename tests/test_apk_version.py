@@ -2,6 +2,7 @@ import importlib.util
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location("apk_version", pathlib.Path(__file__).parents[1] / "scripts" / "check-apk-version.py")
 m = importlib.util.module_from_spec(spec)
@@ -48,6 +49,16 @@ class ApkVersionTest(unittest.TestCase):
                 "<ApplicationDisplayVersion>0.11.8</ApplicationDisplayVersion>"
                 "<ApplicationVersion>1108</ApplicationVersion></Project>")
             self.assertEqual(m.project_version(root), "0.11.8")
+
+    def test_cli_accepts_documented_apk_arguments(self):
+        with mock.patch.object(m.subprocess, "check_output",
+                               side_effect=[apk("0.11.7", 1107), apk("0.11.8", 1108)]) as check:
+            m.main(["check-apk-version.py", "apk", "0.11.8", "aapt", "old.apk", "new.apk"])
+        self.assertEqual(check.call_count, 2)
+
+    def test_cli_rejects_missing_apk_argument(self):
+        with self.assertRaises(SystemExit):
+            m.main(["check-apk-version.py", "apk", "0.11.8", "aapt", "old.apk"])
 
 
 if __name__ == "__main__":
