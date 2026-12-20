@@ -53,13 +53,14 @@ def compare(expected, previous_badging, current_badging):
     return old_version, old_code, new_version, new_code
 
 
-def main():
-    if len(sys.argv) == 2 and sys.argv[1] == "projects":
+def main(argv=None):
+    argv = sys.argv if argv is None else argv
+    if len(argv) == 2 and argv[1] == "projects":
         print(project_version())
         return
-    if len(sys.argv) != 5 or sys.argv[1] != "apk":
+    if len(argv) != 6 or argv[1] != "apk":
         raise SystemExit("usage: check-apk-version.py projects | apk VERSION AAPT OLD_APK NEW_APK")
-    _, expected, aapt, old_apk, new_apk = sys.argv
+    _, _, expected, aapt, old_apk, new_apk = argv
     badging = lambda apk: subprocess.check_output([aapt, "dump", "badging", apk], text=True)
     old_version, old_code, new_version, new_code = compare(expected, badging(old_apk), badging(new_apk))
     print(f"Verified package ID and increasing Android version: {old_version} ({old_code}) -> {new_version} ({new_code})")
