@@ -76,3 +76,7 @@ Linux AppImage replaces itself and the .deb package opens in your package instal
 ## Licence
 
 [GNU GPL v3](LICENSE.txt) – free for any use, including companies, schools and public offices. The name and logo are not covered by the licence – see [NOTICE.md](NOTICE.md). Third-party components: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+### Annotations (0.11.6)
+New notes, underlines and strikeouts (including edits/deletions before saving) share the PDF.js undo/redo history with native annotations. Changes remain dirty until saving is confirmed. Saving or reopening resets the history. Custom annotations in encrypted PDFs (including an empty user password) remain blocked to preserve file protection.
+

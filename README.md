@@ -120,3 +120,7 @@ Na Linuxie program korzysta z systemowej biblioteki WebKitGTK 4.1
 ## Standard
 
 Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
+
+### Adnotacje (0.11.6)
+Dodawanie, edycja i usuwanie nowych notatek, podkreślenia i przekreślenia przed zapisem korzystają ze wspólnej historii Cofnij/Ponów wraz z natywnymi adnotacjami. Zmiany są oznaczone jako niezapisane aż do potwierdzonego zapisu. Ponowne otwarcie lub zapis rozpoczynają nową historię. Własne znaczniki w zaszyfrowanych PDF, także z pustym hasłem użytkownika, nadal są blokowane, aby nie usuwać zabezpieczeń pliku.
+
