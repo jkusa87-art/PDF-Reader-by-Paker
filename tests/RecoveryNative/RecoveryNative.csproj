@@ -5,5 +5,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../../PakerReader/RecoveryFiles.cs" Link="RecoveryFiles.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../PakerReader/RecoveryFiles.cs" Link="RecoveryFiles.cs" /><Compile Include="../../PakerReader/LinuxPdfAssociation.cs" Link="LinuxPdfAssociation.cs" /></ItemGroup>
 </Project>

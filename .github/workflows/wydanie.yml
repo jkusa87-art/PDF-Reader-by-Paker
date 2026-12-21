@@ -123,9 +123,9 @@ jobs:
             echo
           } > release-body.md
           {
-            echo "Wydanie techniczne: ściśle rosnący versionCode APK oraz kontrola plików pobranych z wydania roboczego."
+            echo "Linux: sprawdzane skojarzenie PDF dla pakietów instalowanych i przenośnych. Obrót widoku PDF w obie strony."
             echo
-            echo "Maintenance release: strictly increasing APK versionCode and verification of files re-downloaded from the draft release."
+            echo "Linux: verified PDF association for installed and portable packages. Rotate the PDF view in either direction."
             echo
           } >> release-body.md
 
