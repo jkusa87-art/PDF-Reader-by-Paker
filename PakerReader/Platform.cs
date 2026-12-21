@@ -74,16 +74,7 @@ internal static class Platform
                 Process.Start(new ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true });
             }
         }
-        else
-        {
-            try
-            {
-                var psi = new ProcessStartInfo("xdg-mime") { UseShellExecute = false };
-                foreach (var a in new[] { "default", "io.github.jkusa87art.PakerReader.desktop", "application/pdf" }) psi.ArgumentList.Add(a);
-                Process.Start(psi);
-            }
-            catch { }
-        }
+        else throw new PlatformNotSupportedException();
     }
 
     /// <summary>Rejestruje program w Windows jako możliwy do otwierania PDF (dla bieżącego użytkownika).</summary>
