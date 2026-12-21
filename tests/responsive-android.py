@@ -8,7 +8,7 @@ import subprocess
 import time
 import urllib.request
 from websockets.sync.client import connect
-from layout_checks import OPEN_DOCUMENT, check_layout, run_languages, exercise_controls, create_note
+from layout_checks import OPEN_DOCUMENT, MENU_BOUNDS, check_layout, run_languages, exercise_controls, create_note
 
 PACKAGE="io.github.jkusa87art.pakerreader"
 
@@ -51,9 +51,10 @@ class UI:
         if "exceptionDetails" in data: raise RuntimeError(data["exceptionDetails"])
         return data.get("result",{}).get("value")
     def wait(self,js): return retry(lambda:self.evaluate(js))
-    def tap(self,sel):
+    def tap(self,sel,wait_click=True):
         # Scroll real overflow containers first; fail if centered hit misses the actual control.
         js=json.dumps(sel)
+        self.wait(f"!!document.querySelector({js})?.getClientRects().length")
         pos=self.evaluate(f"""(async()=>{{const e=document.querySelector({js});
           if(!e||!e.getClientRects().length||e.disabled) throw Error('missing/disabled '+{js});
           e.scrollIntoView({{block:'nearest',inline:'center'}});
@@ -61,10 +62,22 @@ class UI:
           const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
           const hit=document.elementFromPoint(x,y);
           if(!e.contains(hit))throw Error('blocked '+{js}+' by '+(hit?.id||hit?.className));
+          // Chromium's touchEnd command may finish before a trusted DOM click.
+          // The capture listener observes it; it does not dispatch any event.
+          window.__qaTapResult=null;
+          document.addEventListener('click',ev=>{{
+            window.__qaTapResult={{selector:{js},trusted:ev.isTrusted,matched:e.contains(ev.target),actual:ev.target.id||ev.target.nodeName}};
+          }},{{once:true,capture:true}});
           return {{x,y}};
         }})()""")
         self.call("Input.dispatchTouchEvent",type="touchStart",touchPoints=[pos])
         self.call("Input.dispatchTouchEvent",type="touchEnd",touchPoints=[])
+        if wait_click:
+            try: self.wait("!!window.__qaTapResult")
+            except Exception as exc:
+                raise AssertionError(f"No click delivered for {sel} at {pos}") from exc
+            result=self.evaluate("window.__qaTapResult")
+            assert result["trusted"] and result["matched"], (sel,pos,result)
     def escape(self):
         # Real system Back; wait for its native-to-JS callback, not a synthetic KeyboardEvent.
         adb("shell","input","keyevent","KEYCODE_BACK")
@@ -75,7 +88,9 @@ def foreground():
     return "\n".join(line for line in output.splitlines() if "ResumedActivity" in line)
 
 def require_external(ui,selector,kind):
-    ui.tap(selector)
+    ui.tap(selector,wait_click=False)
+    # Native activity can pause WebView before its DOM result can be queried;
+    # the system picker/chooser transition is stronger evidence of this tap.
     active=retry(lambda: (v if PACKAGE not in (v:=foreground()) and v else None))
     print(kind+" launched native UI: "+active,flush=True)
     adb("shell","input","keyevent","KEYCODE_BACK")
@@ -118,8 +133,13 @@ def main():
         adb("shell","settings","put","system","font_scale","1.8")
         ui.wait("parseFloat(document.documentElement.style.getPropertyValue('--ui-scale'))>1.5")
         run_languages(ui,"native enlarged text")
+        ui.tap("#btnMore"); ui.wait(MENU_BOUNDS)
         adb("shell","settings","put","system","user_rotation","1")
         ui.wait("innerWidth>innerHeight")
+        ui.wait(MENU_BOUNDS)
+        assert ui.evaluate(MENU_BOUNDS)
+        ui.escape()
+        ui.wait("document.querySelector('#moreMenu').hidden")
         run_languages(ui,"native landscape enlarged text")
         exercise_controls(ui,"native landscape",compact=False)
         # On a dirty document: Back opens the existing confirmation, a second Back cancels.

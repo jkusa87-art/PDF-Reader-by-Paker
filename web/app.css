@@ -78,6 +78,8 @@ html.paker-bar body > #toolbar { padding-right: max(12px, env(safe-area-inset-ri
 #tools > * { flex: none; }
 #toolOptions { flex-wrap: wrap; }
 #toolbar button.icon:focus-visible, #tools button:focus-visible, #moreMenu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Controls allow normal pan/pinch gestures without the synthetic-click delay on touch. */
+#toolbar button, #navGroup button, #tools button, #moreMenu button { touch-action: manipulation; }
 #moreMenu { max-width: calc(100vw - 16px); min-width: min(230px, calc(100vw - 16px)); overflow-wrap: anywhere; }
 #moreMenu button { min-height: 40px; }
 #moreMenu button span { min-width: 0; }
