@@ -128,6 +128,14 @@ internal sealed class ReaderWindow
 
     private void Error(string message) => Send(new JsonObject { ["event"] = "error", ["message"] = message });
 
+    private async Task SetLinuxDefault()
+    {
+        bool ok;
+        try { ok = await Task.Run(LinuxPdfAssociation.SetDefault); }
+        catch { ok = false; }
+        _win.Invoke(() => Send(new JsonObject { ["event"] = "defaultResult", ["ok"] = ok }));
+    }
+
     private void OnMessage(string raw)
     {
         JsonObject? m;
@@ -158,7 +166,10 @@ internal sealed class ReaderWindow
                 case "title": _win.SetTitle((string?)m["title"] ?? "PDF Reader by Paker"); break;
                 case "dirty": _dirty = (bool?)m["value"] ?? false; break;
                 case "link": Platform.OpenUrl((string)m["url"]!); break;
-                case "setDefault": Platform.OpenDefaultAppsSettings(); break;
+                case "setDefault":
+                    if (OperatingSystem.IsLinux()) _ = SetLinuxDefault();
+                    else Platform.OpenDefaultAppsSettings();
+                    break;
                 case "closeConfirmed": _closeConfirmed = true; _win.Close(); break;
                 case "fullscreen": _win.SetFullScreen((bool?)m["value"] ?? false); break;
                 case "openSibling": OpenSibling((string?)m["path"], (int?)m["step"] ?? 1); break;

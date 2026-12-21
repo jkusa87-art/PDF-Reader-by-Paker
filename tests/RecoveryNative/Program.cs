@@ -26,4 +26,24 @@ try {
     Check(a.List().Count == 7 && !b.SetEnabled(false));
     Reject(() => a.Put(id, "doc.pdf", data));
     Console.WriteLine("Native recovery: PASS");
+    string dataHome = Path.Combine(root, "xdg data");
+    string executable = Path.Combine(root, "Paker $PDF%20.AppImage");
+    string? assigned = null;
+    (int, string) Fake(string cmd, string[] args)
+    {
+        if (cmd == "update-desktop-database") return (0, "");
+        Check(cmd == "xdg-mime");
+        if (args[0] == "default") { assigned = args[1]; return (0, ""); }
+        return (0, assigned + "\n");
+    }
+    Check(LinuxPdfAssociation.Configure(executable, dataHome, false, Fake));
+    Check(assigned == LinuxPdfAssociation.PortableId);
+    var desktop = File.ReadAllText(Path.Combine(dataHome, "applications", LinuxPdfAssociation.PortableId));
+    Check(desktop.Contains("MimeType=application/pdf;") && desktop.Contains("%%20") && desktop.Contains(" %f"));
+    Check(LinuxPdfAssociation.Configure(executable, dataHome, true, Fake));
+    Check(assigned == LinuxPdfAssociation.InstalledId);
+    Check(!LinuxPdfAssociation.Configure(executable, dataHome, true, (_, _) => (1, "")));
+    Check(!LinuxPdfAssociation.Configure(executable, dataHome, true, (_, _) => (0, "other.desktop")));
+    Reject(() => LinuxPdfAssociation.DesktopEntry("relative"));
+    Console.WriteLine("Linux PDF association: PASS");
 } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }

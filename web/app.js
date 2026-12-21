@@ -2054,6 +2054,7 @@ $("moreMenu").addEventListener("click", async e => {
   toggleMenu(false);
   switch (act) {
     case "rotate": pdfViewer.pagesRotation = (pdfViewer.pagesRotation + 90) % 360; break;
+    case "rotateLeft": pdfViewer.pagesRotation = (pdfViewer.pagesRotation + 270) % 360; break;
     case "night": case "sepia": {
       const on = !settings[act];
       settings.night = act === "night" && on;
@@ -2194,6 +2195,9 @@ window.addEventListener("keydown", e => {
 });
 
 // ───────── program-gospodarz ─────────
+host.on("defaultResult", m => {
+  toast(t(m.ok ? "defaultSet" : "defaultFailed"), 5000);
+});
 host.on("info", m => {
   hostInfo = { ...hostInfo, ...m };
   body.classList.toggle("store", !!m.store);
