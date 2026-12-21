@@ -185,6 +185,27 @@ def warm_dependencies():
     version = QPDF_LIBRARY.qpdf_get_qpdf_version
     version.restype = C.c_char_p
     require(version() == b"12.2.0", "unsupported")
+    # R4 AES content encryption still uses the historical MD5/RC4 *password*
+    # authentication algorithm. qpdf's OpenSSL backend lazily loads its
+    # private legacy provider in RC4Loader; a sandboxed first read cannot do
+    # so. Exercise actual trusted R4 and R6 synthetic memory-only documents
+    # before confinement, never permit file opens for a user request, and
+    # never accept RC4 document encryption. This also warms the qpdf writer.
+    from pypdf import PdfWriter
+    from pypdf.constants import UserAccessPermissions as P
+    for algorithm in ("AES-128", "AES-256"):
+        with io.BytesIO() as trusted:
+            writer = PdfWriter()
+            writer.add_blank_page(220, 310)
+            writer.encrypt("synthetic-warm-read", "synthetic-warm-owner",
+                           algorithm=algorithm, permissions_flag=P.ASSEMBLE_DOC | P.PRINT)
+            writer.write(trusted)
+            original = trusted.getvalue()
+        before = inspect_pdf(original, "synthetic-warm-owner", [0], 90)
+        result = native_rotate(original, b"synthetic-warm-owner", [0], 90)
+        after = inspect_pdf(result, "synthetic-warm-read", [0], 90)
+        require(before[:2] == after[:2] and before[2] == [0] and after[2] == [90],
+                "isolation_unavailable")
 
 def unpack(stream, max_size):
     length = stream.read(4)

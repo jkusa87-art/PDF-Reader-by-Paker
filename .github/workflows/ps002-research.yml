@@ -1,4 +1,4 @@
-name: PS-002 protected PDF research (Linux only)
+name: PS-002 protected PDF research
 on:
   pull_request:
     paths:
@@ -66,3 +66,38 @@ jobs:
           python -m py_compile audit.py worker_research.py test_worker_research.py
           python audit.py
           python test_worker_research.py
+
+  research-windows-isolation-probe:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Compile synthetic native canary (no product packaging)
+        working-directory: tests/research/ps002-qpdf
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'MSVC not available' }
+          $vcvars = Join-Path $vs 'VC/Auxiliary/Build/vcvars64.bat'
+          # Work around cmd quoting: call explicit vcvars, existing checked-out source only.
+          $build = 'call "' + $vcvars + '" && cl /nologo /std:c++17 /EHsc /MT /W4 /DUNICODE /D_UNICODE windows_isolation_probe.cpp /Fe:probe.exe'
+          & cmd.exe /d /c $build
+          if ($LASTEXITCODE -ne 0) { throw 'Native canary compile failed' }
+      - name: Native AppContainer, bounded pipe, file/network/process denial and Job canaries
+        working-directory: tests/research/ps002-qpdf
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Dedicated empty synthetic scratch directory, never any user/PDF data.
+          $dir = Join-Path "$env:SystemDrive\" ("ps002-research-" + [Guid]::NewGuid().ToString("N"))
+          try {
+            New-Item -ItemType Directory -Path $dir | Out-Null
+            & .\probe.exe $dir
+            if ($LASTEXITCODE -ne 0) { throw "Native research canary failed ($LASTEXITCODE)" }
+          } finally {
+            if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+          }

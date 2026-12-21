@@ -231,3 +231,42 @@ No release permissions, no product secrets, no package publication.
 The Python code remains an experiment; kernel seccomp constrains the
 already-loaded process on Linux but does not prove memory safety, protect
 against all kernel vulnerabilities or guarantee password zeroization.
+
+## Stage 4: dependency warm-up and Windows isolation-only canary
+
+The first dedicated research run 50921208572 built libqpdf 12.2.0 from
+the pinned upstream source (OpenSSL backend). The independent original
+audit passed 8 transformations and 8 denials, but all 8 AES-128 R4
+worker transformation cases failed on unexpected diagnostic stderr.
+AES-256, protected/signature denials and parent framing tests passed.
+Local distro libqpdf instead links GnuTLS. Upstream implementation
+shows that R4 password validation uses historical RC4 key derivation even
+for AES content encryption and the OpenSSL backend lazily loads its
+private legacy provider. This is a plausible cause of the CI-only
+failure, not yet proven by retest. Warm the required backend by exercising
+**trusted, program-generated synthetic R4 and R6 PDFs** in memory before
+installing seccomp. This is never user-request data; do not broaden the
+syscall allowlist, and still reject RC4 document encryption in strict
+preflight. The complete Linux synthetic suite is rerun afterward.
+
+An independent Windows-hosted research CI job compiles a native MSVC
+canary with no parser and no user content. It attempts to create a fresh
+AppContainer with zero declared capabilities, an explicit allowlist of
+three inherited anonymous pipe handles, sanitized environment, and
+process creation suspended until assignment to a Job Object (one process,
+memory/CPU bounds, kill-on-close). Only the disposable executable and
+its test directory receive read/execute grants to that SID. It checks
+the actual token's AppContainer identity and empty capability list,
+an existing private file readable by the host but denied to the child,
+a denied create operation in the image directory, a local TCP loopback
+listener (positive host control; expected child denial), denied creation
+of another copy of the benign canary process, bounded private pipe
+framing and deadline/Job termination of an authenticated hanging child.
+The job uses only a synthetic temporary directory and removes it. No
+external network connection, user content, package/secret access, or
+release. This job is not a Windows PDF worker. Its runtime result must
+be verified on a genuine Windows runner; local Linux cannot execute it.
+Even a successful canary would not prove all AppContainer escape paths,
+network policy, argument-aware constraints, arbitrary DLL load behavior,
+or memory wiping. Native qpdf packaging and Android isolation remain
+unproven; production protected/signed PDF refusal is unchanged.
