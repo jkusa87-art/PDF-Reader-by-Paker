@@ -373,6 +373,152 @@ for (const [code, labels] of Object.entries({
   Object.assign(T[code], { defaultSet, defaultFailed, rotateLeft, rotateRight });
 }
 
+for (const [code, values] of Object.entries({
+  "pl": [
+    "Obróć strony dokumentu",
+    "Podaj numery stron lub zakresy, np. 1, 3-5. Zmiana pozostaje niezapisana do czasu zapisania PDF.",
+    "Kierunek",
+    "W prawo (90°)",
+    "W lewo (90°)",
+    "Nieprawidłowy zakres stron.",
+    "Obrócono strony. Zapisz dokument, aby zachować zmiany.",
+    "Nie można bezpiecznie obrócić stron chronionego lub podpisanego PDF. Oryginał pozostaje bez zmian."
+  ],
+  "en": [
+    "Rotate document pages",
+    "Enter page numbers or ranges, e.g. 1, 3-5. Changes remain unsaved until you save the PDF.",
+    "Direction",
+    "Right (90°)",
+    "Left (90°)",
+    "Invalid page range.",
+    "Pages rotated. Save the document to keep changes.",
+    "Cannot safely rotate a protected or signed PDF. The original remains unchanged."
+  ],
+  "de": [
+    "Dokumentseiten drehen",
+    "Seiten oder Bereiche eingeben, z. B. 1, 3-5. Änderungen erst durch Speichern übernehmen.",
+    "Richtung",
+    "Rechts (90°)",
+    "Links (90°)",
+    "Ungültiger Seitenbereich.",
+    "Seiten gedreht. Dokument speichern.",
+    "Geschützte oder signierte PDFs können nicht sicher gedreht werden. Das Original bleibt unverändert."
+  ],
+  "fr": [
+    "Pivoter les pages du document",
+    "Indiquez les pages ou plages, par ex. 1, 3-5. Enregistrez le PDF pour conserver les modifications.",
+    "Direction",
+    "Droite (90°)",
+    "Gauche (90°)",
+    "Plage de pages invalide.",
+    "Pages pivotées. Enregistrez le document.",
+    "Impossible de pivoter un PDF protégé ou signé en toute sécurité. L’original est inchangé."
+  ],
+  "es": [
+    "Girar páginas del documento",
+    "Indique páginas o rangos, p. ej. 1, 3-5. Guarde el PDF para conservar los cambios.",
+    "Dirección",
+    "Derecha (90°)",
+    "Izquierda (90°)",
+    "Rango de páginas no válido.",
+    "Páginas giradas. Guarde el documento.",
+    "No se puede girar de forma segura un PDF protegido o firmado. El original no cambia."
+  ],
+  "it": [
+    "Ruota pagine del documento",
+    "Indica pagine o intervalli, es. 1, 3-5. Salva il PDF per mantenere le modifiche.",
+    "Direzione",
+    "Destra (90°)",
+    "Sinistra (90°)",
+    "Intervallo di pagine non valido.",
+    "Pagine ruotate. Salva il documento.",
+    "Impossibile ruotare in sicurezza un PDF protetto o firmato. L’originale non cambia."
+  ],
+  "pt": [
+    "Rodar páginas do documento",
+    "Indique páginas ou intervalos, ex. 1, 3-5. Guarde o PDF para manter as alterações.",
+    "Direção",
+    "Direita (90°)",
+    "Esquerda (90°)",
+    "Intervalo de páginas inválido.",
+    "Páginas rodadas. Guarde o documento.",
+    "Não é possível rodar com segurança um PDF protegido ou assinado. O original não é alterado."
+  ],
+  "nl": [
+    "Documentpagina’s draaien",
+    "Voer pagina’s of bereiken in, bijv. 1, 3-5. Sla de PDF op om wijzigingen te behouden.",
+    "Richting",
+    "Rechts (90°)",
+    "Links (90°)",
+    "Ongeldig paginabereik.",
+    "Pagina’s gedraaid. Sla het document op.",
+    "Een beveiligde of ondertekende PDF kan niet veilig worden gedraaid. Het origineel blijft ongewijzigd."
+  ],
+  "cs": [
+    "Otočit stránky dokumentu",
+    "Zadejte stránky nebo rozsahy, např. 1, 3-5. Změny uchová uložení PDF.",
+    "Směr",
+    "Doprava (90°)",
+    "Doleva (90°)",
+    "Neplatný rozsah stránek.",
+    "Stránky otočeny. Uložte dokument.",
+    "Chráněný nebo podepsaný PDF nelze bezpečně otočit. Originál zůstává beze změny."
+  ],
+  "sk": [
+    "Otočiť strany dokumentu",
+    "Zadajte strany alebo rozsahy, napr. 1, 3-5. Zmeny uchová uloženie PDF.",
+    "Smer",
+    "Doprava (90°)",
+    "Doľava (90°)",
+    "Neplatný rozsah strán.",
+    "Strany otočené. Uložte dokument.",
+    "Chránený alebo podpísaný PDF nemožno bezpečne otočiť. Originál zostáva nezmenený."
+  ],
+  "uk": [
+    "Повернути сторінки документа",
+    "Вкажіть сторінки або діапазони, напр. 1, 3-5. Збережіть PDF, щоб зберегти зміни.",
+    "Напрямок",
+    "Праворуч (90°)",
+    "Ліворуч (90°)",
+    "Неправильний діапазон сторінок.",
+    "Сторінки повернуто. Збережіть документ.",
+    "Неможливо безпечно повернути захищений або підписаний PDF. Оригінал не змінено."
+  ],
+  "ru": [
+    "Повернуть страницы документа",
+    "Укажите страницы или диапазоны, напр. 1, 3-5. Сохраните PDF для применения изменений.",
+    "Направление",
+    "Вправо (90°)",
+    "Влево (90°)",
+    "Недопустимый диапазон страниц.",
+    "Страницы повернуты. Сохраните документ.",
+    "Нельзя безопасно повернуть защищённый или подписанный PDF. Оригинал не изменён."
+  ],
+  "tr": [
+    "Belge sayfalarını döndür",
+    "Sayfa veya aralık girin, ör. 1, 3-5. Değişiklikler için PDF’yi kaydedin.",
+    "Yön",
+    "Sağa (90°)",
+    "Sola (90°)",
+    "Geçersiz sayfa aralığı.",
+    "Sayfalar döndürüldü. Belgeyi kaydedin.",
+    "Korumalı veya imzalı PDF güvenle döndürülemez. Orijinal değişmez."
+  ],
+  "zh": [
+    "旋转文档页面",
+    "输入页码或范围，例如 1, 3-5。保存 PDF 才能保留更改。",
+    "方向",
+    "向右 (90°)",
+    "向左 (90°)",
+    "页码范围无效。",
+    "页面已旋转，请保存文档。",
+    "无法安全旋转受保护或已签名的 PDF。原文件保持不变。"
+  ]
+})) {
+  const [rotationTitle, rotationHint, rotationDirection, rotationRight, rotationLeft, rotationInvalid, rotationStaged, rotationProtected] = values;
+  Object.assign(T[code], { rotationTitle, rotationHint, rotationDirection, rotationRight, rotationLeft, rotationInvalid, rotationStaged, rotationProtected });
+}
+
 let lang = "pl";
 
 // Język: wybrany ręcznie, inaczej systemowy, a gdy go nie ma na liście – angielski.
