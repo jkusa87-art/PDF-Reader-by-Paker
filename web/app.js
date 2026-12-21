@@ -2097,6 +2097,18 @@ function placeNavigation() {
 }
 compactHeader.addEventListener("change", placeNavigation);
 placeNavigation();
+// Above the compact breakpoint, translated action labels are optional; icons
+// and SDK buttons are never allowed to extend outside the actual header.
+function fitHeader() {
+  const toolbar = $("toolbar");
+  toolbar.classList.remove("hide-labels");
+  if (toolbar.scrollWidth > toolbar.clientWidth + 1) toolbar.classList.add("hide-labels");
+}
+const headerObserver = new ResizeObserver(fitHeader);
+headerObserver.observe($("toolbar"));
+for (const item of $("toolbar").children) if (item.id !== "docTitle") headerObserver.observe(item);
+fitHeader();
+
 
 function toggleMenu(show, restoreFocus = false) {
   const m = $("moreMenu"), b = $("btnMore");
@@ -2239,6 +2251,7 @@ $("setLang").onchange = e => {
   settings.lang = e.target.value; saveSettings();
   setLang(detectLang(settings.lang));
   translatePage();
+  fitHeader();
   $("findInput").placeholder = t("findPlaceholder");
   renderRecent();
   host.send({ cmd: "settings", lang: getLang() });
@@ -2307,6 +2320,7 @@ host.on("uiScale", m => {
   const scale = Number(m.value);
   if (Number.isFinite(scale) && scale >= 0.5 && scale <= 3) {
     document.documentElement.style.setProperty("--ui-scale", String(scale));
+    fitHeader();
   }
 });
 host.on("info", m => {

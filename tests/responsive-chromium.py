@@ -48,7 +48,7 @@ def main():
                 ui.evaluate(OPEN_DOCUMENT)
                 ui.wait("__reader.pdfViewer.pagesCount===12 && !document.querySelector('#loading').hidden===false")
                 ui.wait("document.querySelector('#viewer .page canvas')!==null")
-                sizes=[(320,640),(360,720),(412,915),(640,360),(844,390),(320,320)] if platform=="android" else [(1366,768),(1920,1080),(1024,600),(1280,720),(1440,900),(901,640)]
+                sizes=[(320,640),(360,720),(412,915),(640,360),(844,390),(320,320)] if platform=="android" else [(1366,768),(1920,1080),(1024,600),(1280,720),(1440,900),(1601,900),(901,640)]
                 for w,h in sizes:
                     page.set_viewport_size({"width":w,"height":h})
                     ui.wait(f"innerWidth==={w} && innerHeight==={h}")
