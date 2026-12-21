@@ -209,6 +209,7 @@
 <div id="moreMenu" class="menu" hidden>
   <button data-act="rotate" class="needs-doc"><svg><use href="#i-rotate"/></svg><span data-l="rotateRight"></span></button>
   <button data-act="rotateLeft" class="needs-doc"><svg style="transform:scaleX(-1)"><use href="#i-rotate"/></svg><span data-l="rotateLeft"></span></button>
+  <button data-act="rotateDocument" class="needs-doc"><svg><use href="#i-rotate"/></svg><span data-l="rotationTitle"></span></button>
   <button data-act="night" class="needs-doc"><svg><use href="#i-moon"/></svg><span data-l="nightPages"></span><i class="check" id="nightCheck"></i></button>
   <button data-act="sepia" class="needs-doc"><svg><use href="#i-sepia"/></svg><span data-l="sepiaPages"></span><i class="check" id="sepiaCheck"></i></button>
   <button data-act="spread" class="needs-doc"><svg><use href="#i-spread"/></svg><span data-l="spread"></span><i class="check" id="spreadCheck"></i></button>
@@ -314,6 +315,19 @@
     <h3 data-l="properties"></h3>
     <table id="propsTable"></table>
     <div class="buttons"><button value="ok" class="primary" data-l="close"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgRotatePages" class="dlg">
+  <form method="dialog">
+    <h3 data-l="rotationTitle"></h3>
+    <p class="muted small" data-l="rotationHint"></p>
+    <label class="field"><span data-l="pages"></span><input id="rotationPages" maxlength="2000" placeholder="1, 3-5"></label>
+    <label class="field"><span data-l="rotationDirection"></span>
+      <select id="rotationDirection"><option value="90" data-l="rotationRight"></option><option value="-90" data-l="rotationLeft"></option></select>
+    </label>
+    <p id="rotationError" role="alert"></p>
+    <div class="buttons"><button value="cancel" data-l="cancel"></button><button value="apply" class="primary" data-l="ok"></button></div>
   </form>
 </dialog>
 
