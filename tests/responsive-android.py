@@ -119,14 +119,53 @@ def rotate_landscape(ui):
     print("After real rotation:",json.dumps(state),flush=True)
 
 
+def focused_window():
+    output=adb("shell","dumpsys","window")
+    return "\n".join(line.strip() for line in output.splitlines()
+                     if "mCurrentFocus=" in line or "mFocusedApp=" in line)
+
+
+def wait_focused(*packages):
+    def identify():
+        current=foreground()
+        window=focused_window()
+        for pkg in packages:
+            # Require both a resumed activity and the focused actual window.
+            # During chooser transitions, a resumed activity alone can precede
+            # focus and BACK can then be delivered elsewhere.
+            if pkg + "/" in current and any(
+                "mCurrentFocus=" in line and pkg + "/" in line
+                for line in window.splitlines()
+            ):
+                return {"activity":current,"window":window}
+        return None
+    try:
+        retry(identify)
+        time.sleep(.35)
+        return retry(identify)
+    except Exception as exc:
+        raise AssertionError(("Focus not settled",packages,foreground(),focused_window())) from exc
+
+
 def require_external(ui,selector,kind):
     ui.tap(selector,wait_click=False)
     # Native activity can pause WebView before its DOM result can be queried;
     # the system picker/chooser transition is stronger evidence of this tap.
-    active=retry(lambda: (v if PACKAGE not in (v:=foreground()) and v else None))
-    print(kind+" launched native UI: "+active,flush=True)
+    expected={
+        "Open":("com.google.android.documentsui","com.android.documentsui"),
+        "Save":("com.google.android.documentsui","com.android.documentsui"),
+        "Share":("com.android.intentresolver","com.google.android.intentresolver","android"),
+        "Print":("com.android.printspooler","com.google.android.printspooler"),
+    }[kind]
+    assert PACKAGE not in expected
+    active=wait_focused(*expected)
+    assert PACKAGE not in active["activity"], active
+    expected_activity={"Open":"PickActivity","Save":"PickActivity",
+                       "Share":"ChooserActivity","Print":"PrintActivity"}[kind]
+    assert expected_activity in active["activity"], active
+    print(kind+" launched focused native UI: "+json.dumps(active),flush=True)
     adb("shell","input","keyevent","KEYCODE_BACK")
-    retry(lambda:PACKAGE in foreground())
+    wait_focused(PACKAGE)
     ui.wait("!document.body.inert")
 
 def main():
