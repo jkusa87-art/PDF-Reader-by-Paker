@@ -7,6 +7,7 @@
 #include <userenv.h>
 #include <sddl.h>
 #include <aclapi.h>
+#include <objbase.h>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -17,6 +18,7 @@
 #pragma comment(lib, "userenv.lib")
 #pragma comment(lib, "advapi32.lib")
 #pragma comment(lib, "ws2_32.lib")
+#pragma comment(lib, "ole32.lib")
 
 using std::wstring;
 namespace fs = std::filesystem;
@@ -36,6 +38,15 @@ struct Handle {
 struct LocalBlock {
     HLOCAL value = nullptr;
     ~LocalBlock() { if (value) LocalFree(value); }
+};
+struct TaskMemBlock {
+    PWSTR value = nullptr;
+    ~TaskMemBlock() { if (value) CoTaskMemFree(value); }
+};
+struct EnvCanary {
+    EnvCanary() { check(SetEnvironmentVariableW(L"PS002_RESEARCH_ENV_CANARY",
+                                               L"synthetic-not-a-secret") != 0, "host env canary"); }
+    ~EnvCanary() { SetEnvironmentVariableW(L"PS002_RESEARCH_ENV_CANARY", nullptr); }
 };
 struct Profile {
     wstring name;
@@ -136,6 +147,28 @@ static void private_acl(const wstring& path) {
            DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
            nullptr, nullptr, acl, nullptr) == ERROR_SUCCESS, "protect fixture");
 }
+static wstring env_value(const wchar_t* name) {
+    // Read only explicitly required OS path variables, never enumerate or
+    // copy the host environment (which may contain CI credentials).
+    DWORD n = GetEnvironmentVariableW(name, nullptr, 0);
+    check(n > 1 && n <= 1024, "required environment path");
+    wstring value(n, L'\0');
+    DWORD written = GetEnvironmentVariableW(name, value.data(), n);
+    check(written > 0 && written < n, "read required environment path");
+    value.resize(written);
+    return value;
+}
+static void verify_child_env(const wstring& profile_path) {
+    wchar_t canary[64]{};
+    SetLastError(ERROR_SUCCESS);
+    check(GetEnvironmentVariableW(L"PS002_RESEARCH_ENV_CANARY", canary, 64) == 0 &&
+          GetLastError() == ERROR_ENVVAR_NOT_FOUND, "host synthetic sentinel not inherited");
+    check(_wcsicmp(env_value(L"LOCALAPPDATA").c_str(), profile_path.c_str()) == 0,
+          "LOCALAPPDATA redirected to actual disposable profile");
+    wstring temp = (fs::path(profile_path) / "Temp").wstring();
+    check(_wcsicmp(env_value(L"TEMP").c_str(), temp.c_str()) == 0 &&
+          _wcsicmp(env_value(L"TMP").c_str(), temp.c_str()) == 0, "temporary paths are profile-scoped");
+}
 static void verify_token(const wstring& expected) {
     Handle token;
     check(OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token.value) != 0, "child token");
@@ -155,12 +188,14 @@ static void verify_token(const wstring& expected) {
 static int child() {
     HANDLE in = GetStdHandle(STD_INPUT_HANDLE), out = GetStdHandle(STD_OUTPUT_HANDLE);
     const wstring expected = read_frame(in);
+    const wstring profile_path = read_frame(in);
     const wstring private_file = read_frame(in);
     const wstring forbidden_write = read_frame(in);
     const wstring port_text = read_frame(in);
     const wstring mode = read_frame(in);
     eof(in);
     verify_token(expected);
+    verify_child_env(profile_path);
     if (mode == L"hang") {
         // Parent proves actual deadline/job termination, not a sleep in the harness.
         static constexpr char ready[] = "APPCONTAINER_HANG_READY";
@@ -258,8 +293,29 @@ static void launch(const Profile& profile, const wstring& sid_text, const fs::pa
     wstring cmd = L"\"" + exe.wstring() + L"\" --child";
     wchar_t windows[MAX_PATH]{};
     check(GetWindowsDirectoryW(windows, MAX_PATH) > 0, "Windows directory");
-    wstring env = L"SystemRoot=" + wstring(windows);
-    env.push_back(L'\0'); env.push_back(L'\0');
+    // AppContainer process creation computes LOCALAPPDATA/TEMP/TMP from
+    // the real parent LOCALAPPDATA and the profile moniker. The previous
+    // SystemRoot-only block returned ERROR_ENVVAR_NOT_FOUND (203) before
+    // the process existed. Include exactly this OS path (not the whole
+    // host environment); validate actual profile path and resulting env.
+    // Microsoft: learn.microsoft.com/windows/win32/secauthz/implementing-an-appcontainer
+    const wstring localappdata = env_value(L"LOCALAPPDATA");
+    TaskMemBlock profile_folder;
+    check(SUCCEEDED(GetAppContainerFolderPath(sid_text.c_str(), &profile_folder.value)) &&
+           profile_folder.value, "actual disposable AppContainer folder");
+    const fs::path expected_folder = fs::path(localappdata) / "Packages" / profile.name / "AC";
+    check(_wcsicmp(expected_folder.c_str(), profile_folder.value) == 0,
+          "actual LocalAppData/profile mapping");
+    const wstring temp = (expected_folder / "Temp").wstring();
+    wstring env;
+    auto add = [&env](const wchar_t* key, const wstring& value) {
+        env.append(key).append(L"=").append(value).push_back(L'\0');
+    };
+    add(L"LOCALAPPDATA", localappdata);
+    add(L"SystemRoot", windows);
+    add(L"TEMP", temp);
+    add(L"TMP", temp);
+    env.push_back(L'\0');
     check(CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, TRUE,
            EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
            env.data(), exe.parent_path().c_str(), &si.StartupInfo, &pi) != 0, "create AppContainer process");
@@ -270,9 +326,11 @@ static void launch(const Profile& profile, const wstring& sid_text, const fs::pa
     }
     input_read.reset(); output_write.reset(); error_write.reset();
     // Bound payload to pipe capacity; no secret/path from a user and no inherited env.
-    check((sid_text.size() + private_file.wstring().size() + write_path.wstring().size() + 16)
-              * sizeof(wchar_t) + 5 * sizeof(DWORD) <= 4096, "total pipe cap");
+    check((sid_text.size() + expected_folder.wstring().size() + private_file.wstring().size() +
+           write_path.wstring().size() + 16) * sizeof(wchar_t) + 6 * sizeof(DWORD) <= 4096,
+           "total pipe cap");
     frame(input_write, sid_text);
+    frame(input_write, expected_folder.wstring());
     frame(input_write, private_file.wstring());
     frame(input_write, write_path.wstring());
     frame(input_write, std::to_wstring(port));
@@ -308,7 +366,7 @@ static void launch(const Profile& profile, const wstring& sid_text, const fs::pa
         auto reply = read_exact(output_read, sizeof(wanted)-1);
         check(std::equal(reply.begin(), reply.end(), wanted), "probe reply");
         eof(output_read); eof(error_read);
-        std::cout << "AppContainer token + zero caps + private-file/read + write + loopback + child-creation canaries verified\n";
+        std::cout << "AppContainer token + zero caps + isolated env + private-file/read + write + loopback + child-creation canaries verified\n";
     }
 }
 int wmain(int argc, wchar_t** argv) {
@@ -316,6 +374,7 @@ int wmain(int argc, wchar_t** argv) {
         if (argc == 2 && wstring(argv[1]) == L"--child") return child();
         if (argc == 2 && wstring(argv[1]) == L"--noop") return 0;
         check(argc == 2, "isolated temporary fixture directory required");
+        EnvCanary canary;
         fs::path directory = fs::absolute(argv[1]);
         check(fs::is_directory(directory) && fs::is_empty(directory), "empty directory");
         auto name = L"PakerPS002Probe." + std::to_wstring(GetCurrentProcessId()) + L"." +

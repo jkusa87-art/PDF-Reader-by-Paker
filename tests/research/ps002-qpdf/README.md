@@ -270,3 +270,25 @@ Even a successful canary would not prove all AppContainer escape paths,
 network policy, argument-aware constraints, arbitrary DLL load behavior,
 or memory wiping. Native qpdf packaging and Android isolation remain
 unproven; production protected/signed PDF refusal is unchanged.
+
+The next exact-head test (50929358081, Linux job 157217491999) passed
+all six mandatory worker groups (10.4 s) with the pinned OpenSSL-native
+qpdf build, including the formerly failing AES-128 R4 cases, plus the
+independent 8+8 audit. All seccomp canaries remained enforced. There is
+still no production dependency/package or full security review.
+
+On Windows the same run's actual MSVC compilation succeeded, but
+CreateProcessW failed with Win32 203 (missing environment variable) before
+any child existed. Microsoft documents that the AppContainer profile
+and its temporary paths are redirected from LOCALAPPDATA during launch:
+https://learn.microsoft.com/windows/win32/secauthz/implementing-an-appcontainer .
+Independent published launcher experiments also reproduce 203 when that
+variable is omitted:
+https://github.com/Convira/convira-sandbox/issues/1 .
+The next probe supplies only the specific host LOCALAPPDATA OS path,
+validated against the disposable profile returned by GetAppContainerFolderPath,
+SystemRoot and profile-scoped TEMP/TMP in an explicit sorted Unicode
+block. A synthetic host environment sentinel must be absent in the child;
+its actual LOCALAPPDATA and temporary paths must be the disposable
+AppContainer's. No full environment fallback or credential inheritance.
+The new runtime result is pending; compilation alone proves no isolation.
