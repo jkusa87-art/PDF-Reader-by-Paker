@@ -4,6 +4,7 @@ import { t, setLang, detectLang, getLang, translatePage, NAMES } from "./i18n.js
 import { host } from "./bridge.js";
 import { askSignature } from "./signature.js";
 import { bakeMarkups, screenLines, quadsRect, listSavedMarkups, updateSavedMarkup } from "./markups.js";
+import { parsePageSelection, assertRotationEditable, rotateDocumentPages } from "./page-rotation.js";
 import { createRecoveryStore, createNativeRecoveryStore, newRecoveryId, recoveryName, recoveryUI } from "./recovery.js";
 
 globalThis.pdfjsLib = pdfjsLib;
@@ -2036,6 +2037,52 @@ async function showSavedMarks() {
   } catch (e) { console.error(e); $("savedMarksStatus").textContent = t("saveFailed", { e: e.message || e }); }
 }
 
+// Persistent page rotation is staged as an unsaved document edit.
+async function showPageRotation() {
+  if (!pdfDoc || saving || switching) return;
+  if (!customMarksAllowed) return toast(t("rotationProtected"), 7000);
+  const owner = activeTab, dlg = $("dlgRotatePages");
+  $("rotationPages").value = String(pdfViewer.currentPageNumber);
+  $("rotationDirection").value = "90";
+  $("rotationError").textContent = "";
+  dlg.returnValue = "cancel";
+  const form = dlg.querySelector("form");
+  form.onsubmit = e => {
+    if (e.submitter?.value !== "apply") return;
+    try { parsePageSelection($("rotationPages").value, pdfDoc.numPages); }
+    catch { e.preventDefault(); $("rotationError").textContent = t("rotationInvalid"); }
+  };
+  dlg.addEventListener("close", async () => {
+    if (dlg.returnValue !== "apply" || owner !== activeTab || !pdfDoc || saving || switching) return;
+    let selected;
+    try { selected = parsePageSelection($("rotationPages").value, pdfDoc.numPages); }
+    catch { return toast(t("rotationInvalid")); }
+    const delta = Number($("rotationDirection").value);
+    const priorPos = currentPos();
+    saving = true; body.inert = true;
+    try {
+      await assertRotationEditable(doc.data);
+      const old = await documentBytes();
+      if (!old || activeTab !== owner) return;
+      const oldDirty = dirty;
+      const next = await rotateDocumentPages(old, selected, delta);
+      owner.pos = { ...priorPos, rotation: 0 };
+      owner.data = next; owner.dirty = true;
+      if (!(await loadDoc(owner))) {
+        owner.pos = priorPos; owner.data = old; owner.dirty = oldDirty;
+        await loadDoc(owner);
+        return;
+      }
+      if (settings.recovery) await storeRecovery(owner, next);
+      toast(t("rotationStaged"), 5000);
+    } catch (e) {
+      console.error(e);
+      toast(e.code === "PAKER_ROTATION_PROTECTED" ? t("rotationProtected") : t("saveFailed", { e: e.message || e }), 7000);
+    } finally { saving = false; body.inert = false; }
+  }, { once: true });
+  dlg.showModal();
+}
+
 // ───────── menu i okna ─────────
 function toggleMenu(show) {
   const m = $("moreMenu");
@@ -2055,6 +2102,7 @@ $("moreMenu").addEventListener("click", async e => {
   switch (act) {
     case "rotate": pdfViewer.pagesRotation = (pdfViewer.pagesRotation + 90) % 360; break;
     case "rotateLeft": pdfViewer.pagesRotation = (pdfViewer.pagesRotation + 270) % 360; break;
+    case "rotateDocument": await showPageRotation(); break;
     case "night": case "sepia": {
       const on = !settings[act];
       settings.night = act === "night" && on;
