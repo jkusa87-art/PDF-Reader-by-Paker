@@ -6,10 +6,13 @@ import json
 import os
 from pathlib import Path
 import re
+import selectors
+import signal
 import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 from audit import fixture, data, digest, with_object_streams
@@ -39,19 +42,107 @@ def request(src, pwd=b"synthetic-read", pages=None, angle=90):
     return frame(json.dumps({"pages": [0] if pages is None else pages,
                              "angle": angle}).encode()) + frame(pwd) + frame(src)
 
+# Parent-side limits are independent of worker behavior. Never use an
+# unbounded subprocess.communicate() for a potentially compromised helper.
+MAX_REQUEST = 8 * 1024**2 + 1024 + 127 + 12
+MAX_REPLY = 12 * 1024**2 + 1024 + 8
+class WorkerFailure(Exception):
+    pass
+
+def bounded_exchange(command, payload, cwd, timeout=12, max_reply=MAX_REPLY):
+    if len(payload) > MAX_REQUEST:
+        raise WorkerFailure("request limit")
+    deadline = time.monotonic() + timeout
+    proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, cwd=cwd,
+                            env={"PATH": os.defpath, "LANG": "C.UTF-8"},
+                            close_fds=True, start_new_session=True)
+    response = bytearray()
+    sent = 0
+    completed = False
+    try:
+        with selectors.DefaultSelector() as selector:
+            for stream, event, channel in ((proc.stdin, selectors.EVENT_WRITE, "input"),
+                                           (proc.stdout, selectors.EVENT_READ, "output"),
+                                           (proc.stderr, selectors.EVENT_READ, "error")):
+                os.set_blocking(stream.fileno(), False)
+                selector.register(stream, event, channel)
+            def finish(stream):
+                selector.unregister(stream)
+                stream.close()
+            while selector.get_map():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise WorkerFailure("deadline")
+                events = selector.select(remaining)
+                if not events:
+                    raise WorkerFailure("deadline")
+                for key, _ in events:
+                    stream, channel = key.fileobj, key.data
+                    fd = stream.fileno()
+                    if channel == "input":
+                        if sent == len(payload):
+                            finish(stream)
+                            continue
+                        try:
+                            sent += os.write(fd, payload[sent:sent+65536])
+                        except BlockingIOError:
+                            continue
+                        except BrokenPipeError:
+                            # A malformed header may be denied before all input
+                            # is consumed; only a well-framed denial is accepted.
+                            finish(stream)
+                            continue
+                        if sent == len(payload):
+                            finish(stream)
+                    else:
+                        # Read at most one byte past the cap in order to detect
+                        # hostile-child excess without allocating excess output.
+                        cap = 1 if channel == "error" else max_reply - len(response) + 1
+                        try:
+                            chunk = os.read(fd, min(65536, cap))
+                        except BlockingIOError:
+                            continue
+                        if not chunk:
+                            finish(stream)
+                            continue
+                        if channel == "error":
+                            raise WorkerFailure("unexpected diagnostic output")
+                        if len(response) + len(chunk) > max_reply:
+                            raise WorkerFailure("reply limit")
+                        response.extend(chunk)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise WorkerFailure("deadline")
+        try:
+            rc = proc.wait(timeout=remaining)
+        except subprocess.TimeoutExpired:
+            raise WorkerFailure("deadline") from None
+        if rc != 0:
+            raise WorkerFailure("worker terminated")
+        completed = True
+        return bytes(response), sent == len(payload)
+    finally:
+        if not completed:
+            # One task per new process group; terminate a stuck child and any
+            # descendants that could otherwise keep the inherited pipes open.
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+        for stream in (proc.stdin, proc.stdout, proc.stderr):
+            stream.close()
+
 def invoke(payload, pwd=b"synthetic-read"):
     # Child receives only private stdin pipe. Neither password nor source or
     # destination path is passed in argv/environment. No inherited extra fds.
     with tempfile.TemporaryDirectory() as isolated:
-        result = subprocess.run(
-            [sys.executable, "-I", "-B", str(WORKER)], input=payload,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=isolated,
-            env={"PATH": os.defpath, "LANG": "C.UTF-8"}, timeout=12,
-            check=True, close_fds=True)
+        response, all_sent = bounded_exchange(
+            [sys.executable, "-I", "-B", str(WORKER)], payload, isolated)
         assert not list(Path(isolated).iterdir()), "worker must not create files"
-    assert not result.stderr, "worker emitted diagnostics"
-    assert not pwd or pwd not in result.stdout, "synthetic password leaked"
-    buf = io.BytesIO(result.stdout)
+    assert not pwd or pwd not in response, "synthetic password leaked"
+    buf = io.BytesIO(response)
     def read(max_len):
         prefix = buf.read(4)
         assert len(prefix) == 4
@@ -63,7 +154,11 @@ def invoke(payload, pwd=b"synthetic-read"):
     status = json.loads(read(1024))["status"]
     output = read(12 * 1024**2)
     assert buf.read(1) == b""
+    assert status in {"rotated", "protected", "permission_denied", "wrong_password",
+                      "unsupported", "invalid_request", "unsafe_pdf",
+                      "verification_failed", "isolation_unavailable"}
     assert bool(output) == (status == "rotated")
+    assert status != "rotated" or all_sent
     return status, output
 
 def altered_encrypted_fixture(src, dst, kind):
@@ -278,6 +373,21 @@ class WorkerAudit(unittest.TestCase):
                 password = b"synthetic-owner" if encrypted else b""
                 self.assertEqual(invoke(request(pdf, password), password), ("protected", b""))
         print("Real detached CMS ByteRange (unencrypted and AES-256 R6): OpenSSL verified originals, rejected mutations; worker refused.")
+
+    def test_bounded_parent_transport(self):
+        for command, timeout, cap, error in (
+            ("import os; os.write(1, b'x'*65536)", 3, 1024, "reply limit"),
+            ("import os; os.write(2, b'x')", 3, 1024, "unexpected diagnostic"),
+            ("import time; time.sleep(20)", 0.3, 1024, "deadline"),
+            ("raise SystemExit(7)", 3, 1024, "worker terminated"),
+        ):
+            with self.subTest(case=error):
+                before = time.monotonic()
+                with self.assertRaisesRegex(WorkerFailure, error):
+                    bounded_exchange([sys.executable, "-I", "-B", "-c", command],
+                                     b"", self.folder, timeout=timeout, max_reply=cap)
+                self.assertLess(time.monotonic() - before, timeout + 2)
+        print("Parent transport: oversized reply, stderr, timeout, failed child: all terminated/refused.")
 
     def test_protocol_and_unsupported(self):
         fixture(self.src, "AES-128", ALLOWED)

@@ -63,7 +63,7 @@ The parent generates every fixture (no user-supplied input paths), creates a
 private child stdin/stdout pipe with sanitized environment and closed extra
 file descriptors, and enforces a 12-second wall-clock deadline. The child
 uses memory-only qpdf read/write and a fixed binary framing with length
-bounds. Requests contain only authenticated document bytes, its password
+bounds. Requests contain document bytes, a candidate password,
 and a small allowlisted rotation request (page indices, +90 or -90).
 There are no file paths, passwords on the command line or in the environment,
 or parser error messages in the reply. The worker refuses the entire request
@@ -75,10 +75,10 @@ This limited Linux worker also sets an 8 MiB input cap, 12 MiB output cap,
 127-byte UTF-8 password cap, 1,000-page cap, 10,000-xref-object cap, traversal
 budget, 768 MiB address-space cap, 8-second CPU limit, zero core dump size and
 zero regular-file write size limit. These limits and a one-shot pipe are
-**not** a complete security boundary. There is no OS-enforced network or
-filesystem sandbox, no verified dependency packaging, no secure memory wiping
-in CPython/ctypes, no bounded hostile-child transport, and no tested mobile or
-Windows isolation. This is intentionally not an application backend.
+**not** a complete security boundary. At this stage there was no OS-enforced network or filesystem sandbox or
+bounded hostile-child transport (stage 3 below adds a Linux implementation).
+There remains no verified production dependency packaging, secure memory
+wiping in CPython/ctypes, or tested mobile or Windows isolation. This is intentionally not an application backend.
 
 Strict preflight accepts only standard AES-128 R4 or AES-256 R6 with expected
 crypt filters and encrypted metadata. The independent pypdf and qpdf checks
@@ -148,3 +148,86 @@ provenance. Tested Windows/Linux and every Android ABI with actual client IPC,
 process death/cancellation, tamper cases and strict packaging remain open.
 This PR must stay draft; the published app's encrypted/signed-document refusal
 is unchanged.
+
+## Stage 3: kernel confinement, bounded parent and independent research CI
+
+This stage strengthens the **research** Linux worker; not a production feature.
+Local Linux x86_64 tests use real kernel seccomp (libseccomp 2.6.0).
+Landlock returned ENOSYS and bubblewrap failed in the local environment:
+neither is claimed or silently used as a fallback.
+
+Before the child reads a single request byte, it checks that stdin/stdout/
+stderr are pipes, there are no other open descriptors and exactly one thread,
+preloads only trusted dependencies/codecs, sets NO_NEW_PRIVS, then requires
+successful installation of a TSYNC default-deny seccomp allowlist. Only a
+small, explicit set of syscalls for memory allocation, pipe I/O, CPU/time
+and own process termination is allowed. No open/openat, socket, network,
+exec/fork/clone, ptrace, ioctl, io_uring, pidfd, process_vm, or shared-memory
+syscalls. New mmap/mprotect mappings with executable protection are denied.
+No paths are accepted from the request. Mandatory real canaries verify the
+kernel rejects filesystem opens for reading and creation, IPv4/IPv6/Unix
+socket creation, exec and executable mmap (EPERM) before the request can
+be parsed; no packets are sent, no file data is read. An unavailable or
+failing filter means refusal, never unsandboxed processing.
+
+The parent itself now controls nonblocking pipe input/output with a wall
+deadline, capped allocation and hostile-child output limits. Any stderr,
+excess reply, nonzero exit, or deadline aborts and kills the dedicated
+child process group. The resulting reply still needs valid framing and
+status, full request transmission before a rotated result is accepted.
+Tests use synthetic child processes to prove actual oversized-reply,
+stderr, timeout and failed-child handling. A real bug uncovered here was
+lazy UTF-16 codec loading by pypdf when random encrypted strings resembled
+UTF-16: fixed by preloading trusted standard codecs before confinement,
+not by permitting filesystem access. Synthetic CMS tests are unchanged.
+
+Locally all six test groups passed under the mandatory filter, including
+the previous 16 transformations, 8 denial cases, protected structures,
+real CMS signatures, protocol limits and new parent-transport adversarial
+cases. The original Stage 1 audit remains independent and uses no
+untrusted input; it deliberately does not exercise the sandbox.
+
+A dedicated read-only GitHub Actions workflow runs only on research PR
+changes, builds qpdf 12.2.0 from the upstream source tarball with SHA-256
+`b3d1575b2218badc3549d6977524bb0f8c468c6528eebc8967bbe3078cf2cace`
+(the actual downloaded archive matched the upstream published checksum),
+selects OpenSSL and disables insecure random options. It verifies the
+loaded library path/version/build digest and installs exact Linux x86_64
+Python 3.12 wheels with mandatory SHA-256 hashes (pypdf, cryptography,
+cffi, pycparser). The local download of all four wheels with required
+hashes succeeded. Actions checkout/setup-python are pinned by commit.
+The source checksum file's PGP signature has **not** been independently
+verified and OS package inputs are recorded but are not an immutable
+reproducible toolchain; this pinning is only for the research CI, not a
+claim that this qpdf release is presently production-security audited.
+No release permissions, no product secrets, no package publication.
+
+### Platform-specific follow-up gates
+
+- Linux: replace the Python/ctypes process with a pinned native helper and
+  review argument-aware syscall rules, OS sandbox escape surface, process
+  resource controls, executable/library integrity and secure memory.
+  Keep a mandatory no-network and filesystem restriction verified
+  by canaries; never relax the kernel filter to make a document pass.
+- Windows: design a restricted-token/AppContainer helper without network
+  capabilities, precisely scoped binary and pipe ACLs, inherited handles
+  allowlisted, validated peer identity, creation under a Job Object for
+  process-tree termination, memory/CPU limits and denial probes for network,
+  unrelated files and child creation; no evidence yet.
+- Android: non-exported isolated UID service (not a WebView bridge that
+  accepts arbitrary paths), peer identity verification, bounded
+  ParcelFileDescriptor pipes, no network capability, lifecycle/death and
+  timeout/cancellation tests, no access to caller files beyond explicit
+  descriptors. Verify per supported Android ABI/API, including native
+  arm64 and real emulator denial probes; no evidence yet.
+- All platforms: strict parser and complete independent semantic/encryption
+  revalidation, permission gates, native password lifecycle and wiping,
+  signed binary/dependency provenance, audited licenses and vulnerability
+  status, fuzzing, crash/cancellation/partial response and tamper tests.
+  No password-bearing logs, crash reports, command line or environment.
+  No rewrite of signed PDF, no source overwrite, no weak fallback. Do not
+  turn the research prototype into a production feature or merge/publish it.
+
+The Python code remains an experiment; kernel seccomp constrains the
+already-loaded process on Linux but does not prove memory safety, protect
+against all kernel vulnerabilities or guarantee password zeroization.

@@ -5,18 +5,25 @@ password UTF-8 bytes, 4-byte PDF size, PDF bytes, EOF. No paths or password argv
 Reply: 4-byte metadata size, fixed status JSON, 4-byte result size, PDF or empty.
 All parser failures are opaque; stdout is reserved for the reply.
 """
+import codecs
 import ctypes as C
+import errno
 import hashlib
 import io
 import json
 import logging
+import mmap
+import os
+import platform
 import re
+import socket
+import stat
 import struct
 import sys
 import warnings
 
-# Linux research process. Parent has a separate wall-clock deadline. These
-# are resource bounds, NOT a filesystem/network sandbox.
+# Linux x86_64 research process. Parent has a separate wall-clock deadline.
+# Resource limits complement the mandatory seccomp syscall allowlist.
 def limits():
     import resource
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
@@ -33,7 +40,7 @@ MAX_VALUES = 200000
 MAX_PAGES = 1000
 STATUS = frozenset({"rotated", "protected", "permission_denied",
                     "wrong_password", "unsupported", "invalid_request",
-                    "unsafe_pdf", "verification_failed"})
+                    "unsafe_pdf", "verification_failed", "isolation_unavailable"})
 
 class Refuse(Exception):
     def __init__(self, status):
@@ -43,6 +50,141 @@ class Refuse(Exception):
 def require(condition, status="unsafe_pdf"):
     if not condition:
         raise Refuse(status)
+
+
+# Only syscalls needed for already-loaded, single-threaded, in-memory PDF
+# processing and the three inherited pipes. No open, socket, network, exec,
+# clone, ptrace, ioctl, io_uring, pidfd, process_vm, shared memory or signals
+# to other processes. Default-deny rather than a list of known bad syscalls.
+# Do not widen this list to fix parser behavior; first diagnose/test platform.
+LINUX_SYSCALLS = (
+    "read", "write", "readv", "writev", "close", "lseek", "fstat",
+    "munmap", "mremap", "madvise", "brk",
+    "getrandom", "clock_gettime", "futex", "getpid", "gettid",
+    "rt_sigaction", "rt_sigprocmask", "rt_sigreturn",
+    "sigaltstack", "sched_yield", "getrusage", "exit", "exit_group",
+)
+
+def install_isolation():
+    """Install an actual kernel seccomp filter BEFORE consuming any request.
+
+    Research-only Linux x86_64 backend. No fallback on unavailable seccomp,
+    unsupported architecture, unexpected descriptors or extra threads.
+    Dynamic dependencies must be fully imported/loaded before filtering.
+    """
+    require(sys.platform == "linux" and platform.machine() == "x86_64",
+            "isolation_unavailable")
+    for fd in (0, 1, 2):
+        require(stat.S_ISFIFO(os.fstat(fd).st_mode), "isolation_unavailable")
+    for name in os.listdir("/proc/self/fd"):
+        fd = int(name)
+        if fd <= 2:
+            continue
+        try:
+            os.fstat(fd)
+        except OSError as exc:
+            require(exc.errno == errno.EBADF, "isolation_unavailable")
+        else:
+            raise Refuse("isolation_unavailable")
+    require(len(os.listdir("/proc/self/task")) == 1, "isolation_unavailable")
+    libc = C.CDLL(None, use_errno=True)
+    require(libc.prctl(38, 1, 0, 0, 0) == 0, "isolation_unavailable")  # NO_NEW_PRIVS
+    seccomp = C.CDLL("libseccomp.so.2")
+    seccomp.seccomp_init.argtypes = [C.c_uint32]
+    seccomp.seccomp_init.restype = C.c_void_p
+    seccomp.seccomp_syscall_resolve_name.argtypes = [C.c_char_p]
+    seccomp.seccomp_syscall_resolve_name.restype = C.c_int
+    seccomp.seccomp_rule_add.argtypes = [C.c_void_p, C.c_uint32, C.c_int, C.c_uint]
+    seccomp.seccomp_rule_add.restype = C.c_int
+    class ArgCompare(C.Structure):
+        _fields_ = [("arg", C.c_uint), ("op", C.c_uint),
+                    ("datum_a", C.c_uint64), ("datum_b", C.c_uint64)]
+    seccomp.seccomp_rule_add_array.argtypes = [C.c_void_p, C.c_uint32, C.c_int,
+                                              C.c_uint, C.POINTER(ArgCompare)]
+    seccomp.seccomp_rule_add_array.restype = C.c_int
+    seccomp.seccomp_attr_set.argtypes = [C.c_void_p, C.c_uint, C.c_uint32]
+    seccomp.seccomp_attr_set.restype = C.c_int
+    seccomp.seccomp_load.argtypes = [C.c_void_p]
+    seccomp.seccomp_load.restype = C.c_int
+    seccomp.seccomp_release.argtypes = [C.c_void_p]
+    seccomp.seccomp_release.restype = None
+    ctx = seccomp.seccomp_init(0x00050000 | errno.EPERM)  # SCMP_ACT_ERRNO
+    require(bool(ctx), "isolation_unavailable")
+    try:
+        # Thread-synchronise even though the preflight requires one thread.
+        require(seccomp.seccomp_attr_set(ctx, 4, 1) == 0, "isolation_unavailable")
+        for syscall in LINUX_SYSCALLS:
+            number = seccomp.seccomp_syscall_resolve_name(syscall.encode("ascii"))
+            require(number >= 0, "isolation_unavailable")
+            # SCMP_ACT_ALLOW
+            require(seccomp.seccomp_rule_add(ctx, 0x7fff0000, number, 0) == 0,
+                    "isolation_unavailable")
+        # No new executable mappings after trusted dependency preload.
+        # Linux mmap/mprotect argument 2 is protection flags (zero exec bit).
+        no_execute = ArgCompare(2, 7, mmap.PROT_EXEC, 0)  # SCMP_CMP_MASKED_EQ
+        for syscall in ("mmap", "mprotect"):
+            number = seccomp.seccomp_syscall_resolve_name(syscall.encode("ascii"))
+            require(number >= 0 and
+                    seccomp.seccomp_rule_add_array(ctx, 0x7fff0000, number, 1,
+                                                   C.byref(no_execute)) == 0,
+                    "isolation_unavailable")
+        require(seccomp.seccomp_load(ctx) == 0, "isolation_unavailable")
+    finally:
+        seccomp.seccomp_release(ctx)
+
+    # Real canaries: if any access succeeds or produces an unexpected denial,
+    # DO NOT accept input. They use no document/secret, do not read files,
+    # and do not send packets. The relative file only exists in a disposable
+    # empty cwd if the kernel filter has failed (parent rejects it).
+    def blocked(action):
+        try:
+            result = action()
+        except OSError as exc:
+            require(exc.errno == errno.EPERM, "isolation_unavailable")
+        else:
+            if isinstance(result, int):
+                os.close(result)
+            elif result is not None:
+                result.close()
+            raise Refuse("isolation_unavailable")
+    blocked(lambda: os.open("/etc/passwd", os.O_RDONLY))
+    blocked(lambda: os.open("must-not-exist", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    blocked(lambda: socket.socket(socket.AF_INET, socket.SOCK_STREAM))
+    blocked(lambda: socket.socket(socket.AF_INET6, socket.SOCK_DGRAM))
+    blocked(lambda: socket.socket(socket.AF_UNIX, socket.SOCK_STREAM))
+    blocked(lambda: os.execve("/ps002-not-a-real-program", ["probe"], {}))
+    blocked(lambda: mmap.mmap(-1, 4096, flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS,
+                              prot=mmap.PROT_READ | mmap.PROT_EXEC))
+
+def warm_dependencies():
+    # Trusted imports only, before receiving any untrusted bytes. Warm AES,
+    # hashes and C library (the native solver reuses this handle). No input
+    # from user is parsed and no paths from the request are used.
+    import pypdf
+    import pypdf._crypt_providers as provider
+    import cryptography
+    require(pypdf.__version__ == "6.21.4" and cryptography.__version__ == "50.0.0",
+            "unsupported")
+    require(provider.crypt_provider == ("cryptography", "50.0.0"), "unsupported")
+    # pypdf can detect UTF-16 in PDF strings (including random encrypted
+    # bytes). Warm the standard string codecs before blocking opens: no
+    # lazy import of a codec after the kernel filter has been applied.
+    for encoding in ("utf-8", "utf-8-sig", "utf-16", "utf-16le", "utf-16be",
+                     "utf-32", "utf-32le", "utf-32be", "ascii", "latin-1", "cp1252"):
+        codecs.lookup(encoding)
+    for size in (16, 32):
+        cipher = provider.CryptAES(b"\0" * size)
+        require(cipher.decrypt(cipher.encrypt(b"synthetic warmup")) == b"synthetic warmup")
+    hashlib.sha256(b"warmup").digest()
+    hashlib.sha384(b"warmup").digest()
+    hashlib.sha512(b"warmup").digest()
+    # Load trusted native library before the filter and check its version.
+    # No externally supplied input is processed here.
+    global QPDF_LIBRARY
+    QPDF_LIBRARY = C.CDLL("libqpdf.so.30")
+    version = QPDF_LIBRARY.qpdf_get_qpdf_version
+    version.restype = C.c_char_p
+    require(version() == b"12.2.0", "unsupported")
 
 def unpack(stream, max_size):
     length = stream.read(4)
@@ -183,7 +325,7 @@ def inspect_pdf(buf, password, selected, angle):
 def native_rotate(buf, password, selected, angle):
     # The exact audited C ABI/version; production would require signed pinned
     # packaging and native platform-specific implementations.
-    lib = C.CDLL("libqpdf.so.30")
+    lib = QPDF_LIBRARY
     ptr, oh, b = C.c_void_p, C.c_uint, C.c_char_p
     def bind(name, result, *args):
         f = getattr(lib, "qpdf_" + name)
@@ -313,6 +455,8 @@ def main():
     # Silence native/parser diagnostic streams even before untrusted parsing.
     # stdout is used exclusively for framed reply; no crash/diagnostic upload.
     try:
+        warm_dependencies()
+        install_isolation()
         reply("rotated", process(sys.stdin.buffer))
     except Refuse as exc:
         reply(exc.status)
@@ -321,6 +465,7 @@ def main():
     # Password memory copies in CPython/ctypes cannot be reliably zeroed.
     # The one-shot process exits immediately; production native storage must be
     # audited separately.
+    os._exit(0)
 
 if __name__ == "__main__":
     main()
