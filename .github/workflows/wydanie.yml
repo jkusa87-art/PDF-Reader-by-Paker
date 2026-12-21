@@ -35,7 +35,11 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: printf '%s\n' '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}' > global.json
+      - name: Zależności rzeczywistego testu MIME Linux
+        run: sudo apt-get update -q && sudo apt-get install -y -q xdg-utils libglib2.0-bin desktop-file-utils shared-mime-info
       - run: dotnet run --project tests/RecoveryNative/RecoveryNative.csproj
+        env:
+          PAKER_TEST_REAL_MIME: "1"
 
   windows:
     needs: qa
