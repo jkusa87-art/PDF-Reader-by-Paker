@@ -2110,15 +2110,8 @@ for (const item of $("toolbar").children) if (item.id !== "docTitle") headerObse
 fitHeader();
 
 
-function toggleMenu(show, restoreFocus = false) {
+function positionMenu() {
   const m = $("moreMenu"), b = $("btnMore");
-  const open = show ?? m.hidden;
-  m.hidden = !open;
-  b.setAttribute("aria-expanded", String(open));
-  if (!open) {
-    if (restoreFocus) b.focus({ preventScroll: true });
-    return;
-  }
   const r = b.getBoundingClientRect();
   const top = r.bottom + 6;
   m.style.top = top + "px";
@@ -2130,6 +2123,17 @@ function toggleMenu(show, restoreFocus = false) {
     m.style.right = "8px";
     m.style.maxWidth = Math.max(0, innerWidth - 16) + "px";
   }
+}
+function toggleMenu(show, restoreFocus = false) {
+  const m = $("moreMenu"), b = $("btnMore");
+  const open = show ?? m.hidden;
+  m.hidden = !open;
+  b.setAttribute("aria-expanded", String(open));
+  if (!open) {
+    if (restoreFocus) b.focus({ preventScroll: true });
+    return;
+  }
+  positionMenu();
   m.scrollTop = 0;
   [...m.querySelectorAll("button")].find(el => el.offsetWidth && !el.disabled)?.focus({ preventScroll: true });
 }
@@ -2145,7 +2149,12 @@ function closePakerOverlay() {
   }
   return false;
 }
-window.addEventListener("resize", () => { toggleMenu(false); closePakerOverlay(); });
+window.addEventListener("resize", () => {
+  // WebView can report a late resize when handling touch or system chrome.
+  // Preserve the open menu; recompute its bounds without moving focus.
+  if (!$("moreMenu").hidden) positionMenu();
+  closePakerOverlay();
+});
 // Escape works even on the welcome screen; do not also change the selected PDF tool.
 window.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;

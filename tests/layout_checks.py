@@ -63,8 +63,17 @@ GEOMETRY = """(() => {
 })()"""
 MENU_BOUNDS = """(() => {
     const m=document.querySelector('#moreMenu'), r=m.getBoundingClientRect();
-    return !m.hidden && r.left>=-1 && r.top>=-1 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 && m.scrollHeight>=m.clientHeight;
+    return !m.hidden && r.width>0 && r.height>0 && r.left>=-1 && r.top>=-1 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 && m.scrollHeight>=m.clientHeight;
 })()"""
+MENU_DIAGNOSTICS = """(() => {
+    const m=document.querySelector('#moreMenu'), r=m.getBoundingClientRect();
+    return {hidden:m.hidden,expanded:document.querySelector('#btnMore').getAttribute('aria-expanded'),
+      bounds:{left:r.left,top:r.top,right:r.right,bottom:r.bottom},
+      viewport:{width:innerWidth,height:innerHeight},
+      visualViewport:{width:visualViewport?.width,height:visualViewport?.height,scale:visualViewport?.scale},
+      scrollHeight:m.scrollHeight,clientHeight:m.clientHeight,lastTap:window.__qaTapResult??null};
+})()"""
+
 
 def check_layout(ui, phase):
     state = ui.evaluate(GEOMETRY)
@@ -88,32 +97,38 @@ def run_languages(ui, label):
             set_language_theme(ui,lang,theme)
             check_layout(ui,f"{label} {lang}/{theme}")
             ui.tap("#btnMore")
-            assert ui.evaluate(MENU_BOUNDS), (label,lang,theme,"menu")
+            # A real touch may synthesize a click asynchronously in WebView.
+            # Wait for the same strict geometry assertion; never retry the tap.
+            try:
+                ui.wait(MENU_BOUNDS)
+            except Exception as exc:
+                raise AssertionError((label,lang,theme,"menu",ui.evaluate(MENU_DIAGNOSTICS))) from exc
+            assert ui.evaluate(MENU_BOUNDS), (label,lang,theme,"menu",ui.evaluate(MENU_DIAGNOSTICS))
             # Verify every visible item's localized label and scroll-to-hit geometry.
             assert ui.evaluate("""[...document.querySelectorAll('#moreMenu button')]
               .filter(e=>e.getClientRects().length).every(e=>e.textContent.trim().length>0)""")
             ui.escape()
-            assert ui.evaluate("document.querySelector('#moreMenu').hidden")
+            ui.wait("document.querySelector('#moreMenu').hidden")
     print(f"{label}: 14 languages × 2 themes passed",flush=True)
 
 def exercise_controls(ui, label, compact=True):
     # The buttons must be hittable via renderer pointer input, not HTMLElement.click().
     ui.tap("#btnNext")
-    assert ui.evaluate("__reader.pdfViewer.currentPageNumber") == 2, label
+    ui.wait("__reader.pdfViewer.currentPageNumber===2")
     ui.tap("#btnPrev")
-    assert ui.evaluate("__reader.pdfViewer.currentPageNumber") == 1, label
+    ui.wait("__reader.pdfViewer.currentPageNumber===1")
     ui.tap("#btnZoomIn")
     assert ui.evaluate("__reader.pdfViewer.currentScale") > 0
     ui.tap("#btnZoomOut")
     ui.tap("#btnFind")
-    assert ui.evaluate("!document.querySelector('#findbar').hidden")
+    ui.wait("!document.querySelector('#findbar').hidden")
     check_layout(ui,label+" find")
     ui.tap("#findClose")
     if compact:
         ui.tap("#btnMore"); ui.tap("[data-proxy=btnSidebar]")
     else:
         ui.tap("#btnSidebar")
-    assert ui.evaluate("!document.querySelector('#sidebar').hidden")
+    ui.wait("!document.querySelector('#sidebar').hidden")
     if compact:
         ui.tap("#btnMore"); ui.tap("[data-proxy=btnSidebar]")
     else:
