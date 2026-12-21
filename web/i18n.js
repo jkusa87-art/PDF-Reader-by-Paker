@@ -519,6 +519,81 @@ for (const [code, values] of Object.entries({
   Object.assign(T[code], { rotationTitle, rotationHint, rotationDirection, rotationRight, rotationLeft, rotationInvalid, rotationStaged, rotationProtected });
 }
 
+for (const [code, [toolbarLabel, pageNavigation, annotationToolbar]] of Object.entries({
+  "en": [
+    "Document actions",
+    "Page navigation and zoom",
+    "Annotation tools"
+  ],
+  "pl": [
+    "Operacje na dokumencie",
+    "Nawigacja po stronach i powiększenie",
+    "Narzędzia adnotacji"
+  ],
+  "de": [
+    "Dokumentaktionen",
+    "Seitennavigation und Zoom",
+    "Anmerkungswerkzeuge"
+  ],
+  "fr": [
+    "Actions du document",
+    "Navigation des pages et zoom",
+    "Outils d’annotation"
+  ],
+  "es": [
+    "Acciones del documento",
+    "Navegación por páginas y zoom",
+    "Herramientas de anotación"
+  ],
+  "it": [
+    "Azioni del documento",
+    "Navigazione delle pagine e zoom",
+    "Strumenti di annotazione"
+  ],
+  "pt": [
+    "Ações do documento",
+    "Navegação de páginas e zoom",
+    "Ferramentas de anotação"
+  ],
+  "nl": [
+    "Documentacties",
+    "Paginanavigatie en zoom",
+    "Annotatiegereedschap"
+  ],
+  "cs": [
+    "Akce dokumentu",
+    "Navigace stránek a přiblížení",
+    "Nástroje poznámek"
+  ],
+  "sk": [
+    "Akcie dokumentu",
+    "Navigácia strán a priblíženie",
+    "Nástroje poznámok"
+  ],
+  "uk": [
+    "Дії з документом",
+    "Навігація сторінками та масштаб",
+    "Інструменти анотацій"
+  ],
+  "ru": [
+    "Действия с документом",
+    "Навигация по страницам и масштаб",
+    "Инструменты аннотаций"
+  ],
+  "tr": [
+    "Belge işlemleri",
+    "Sayfa gezinme ve yakınlaştırma",
+    "Açıklama araçları"
+  ],
+  "zh": [
+    "文档操作",
+    "页面导航和缩放",
+    "批注工具"
+  ]
+})) {
+  Object.assign(T[code], { toolbarLabel, pageNavigation, annotationToolbar });
+}
+
 let lang = "pl";
 
 // Język: wybrany ręcznie, inaczej systemowy, a gdy go nie ma na liście – angielski.

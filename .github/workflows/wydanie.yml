@@ -31,6 +31,11 @@ jobs:
       - run: bash scripts/fetch-pdfjs.sh
       - run: node --test tests/*.test.mjs
       - run: python3 -m unittest discover -s tests -p "test_*.py"
+      - name: Geometria i funkcje rzeczywistego Chromium
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+          python3 tests/responsive-chromium.py
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -127,6 +132,10 @@ jobs:
             echo
           } > release-body.md
           {
+            echo "Responsywny pasek: język/motyw/ustawienia, menu Więcej i osobne miejsce na nawigację oraz narzędzia adnotacji."
+            echo
+            echo "Responsive toolbar: language/theme/settings, More menu, and separate space for page navigation and annotation tools."
+            echo
             echo "Trwały obrót wybranych stron PDF bez ochrony; chronione i podpisane dokumenty nie są przepisywane."
             echo
             echo "Persistent rotation of selected unprotected PDF pages; protected and signed documents are not rewritten."
@@ -288,8 +297,52 @@ jobs:
             dist-linux/PDFReader-*-linux-x64.tar.gz
             dist-linux/pdf-reader-by-paker_*_amd64.deb
 
+  android-webview:
+    name: Android WebView – geometria, obrót, dotyk i Wstecz
+    needs: qa
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Oddzielny APK Debug tylko do testów WebView (bez sekretów wydawcy)
+        run: |
+          echo '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
+          bash scripts/fetch-pdfjs.sh
+          dotnet workload install android
+          dotnet build PakerReaderAndroid/PakerReaderAndroid.csproj -c Debug -p:RuntimeIdentifiers=android-x64 -p:EmbedAssembliesIntoApk=true -p:AndroidPackageFormat=apk
+          find PakerReaderAndroid/bin/Debug -name '*-Signed.apk' -exec cp {} webview-test.apk \;
+          test -s webview-test.apk
+          python3 -m pip install websockets
+      - name: Włącz akcelerację KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android 35 – rzeczywisty emulator i WebView
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install -r webview-test.apk
+            adb shell dumpsys webviewupdate
+            python3 tests/responsive-android.py
+
   publish:
-    needs: [windows, android, linux]
+    needs: [windows, android, linux, android-webview]
     if: github.event_name == 'push' && startsWith(github.ref_name, 'wydaj-v')
     permissions:
       contents: write

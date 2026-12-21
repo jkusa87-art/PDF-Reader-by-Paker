@@ -1,0 +1,14 @@
+# PS-010 – responsywny pasek PDF
+
+Przyczyna na Androidzie była podwójna: SDK Paker przesuwało całe `body` o 52 px przy wąskim ekranie, a dodatkowo rezerwowało szerokość dla osobno pozycjonowanych kontrolek w sztywnej grupie nagłówka. Po wyczerpaniu szerokości `flex` ostatnie ikony wypadały poza widoczny obszar. Dolna nawigacja miała niezależne położenie `bottom: 78px`, podczas gdy adnotacje były pozycjonowane względem wysokości banera. Włączenie narzędzia zmieniało to położenie kolejną stałą.
+
+Nagłówek osadza **te same** przyciski Paker SDK w przepływie. Przy <=560 px miniatury, druk, udostępnianie i (jeśli dostępne) łączenie otwiera menu Więcej; akcje wywołują oryginalne handlery. Przy szczególnie wąskim oknie (<=300 px) również Zapis jest w tym menu. Nawigacja zachowuje jeden zestaw elementów DOM, a na ekranach <=900 px schodzi do dolnej strefy z opcjami, narzędziami oraz czytaniem na głos. Przewijanie poziome daje dostęp do wszystkich adnotacji, w tym Ponów (wcześniej ukryte). Baner nadal zajmuje własne miejsce z SDK i respektuje tryb niskiego okna. W szerszych oknach pozostają dotychczasowe ustawienia paska na górze lub po prawej; na małym ekranie bezpieczny układ dolny ma pierwszeństwo, nie zmieniając zapamiętanego ustawienia.
+
+Androidowe powiększenie tekstu wpływa na UI, nie na współrzędne/tekst PDF. Systemowe Wstecz zamyka najpierw aktywne menu/dialog, a potem bieżący dokument przez istniejącą ochronę zapisu; kolejne Wstecz na ekranie startowym kończy aktywność. Nie zmieniono algorytmów zapisu, drukowania, szyfrowania ani podpisów PDF. Trwały obrót zaszyfrowanych/podpisanych plików (PS-002) nadal jest blokowany, nie jest częścią tej zmiany.
+
+## Testy
+
+- `python3 tests/responsive-chromium.py`: prawdziwy Chromium, generowany 12-stronicowy PDF, pomiary DOM bez przecięć, klikalność rzeczywistymi zdarzeniami, języki/motywy, skale tekstu 1/1.8, portret/poziom, baner i niskie okno; profile Android/Windows/Linux (most systemowy symulowany, nie test natywnych aplikacji desktop). Weryfikacja rzeczywistej adnotacji po cofnięciu, ponowieniu, zapisaniu i ponownym wczytaniu PDF.
+- `python3 tests/responsive-android.py`: emulator Android 35, osobne APK Debug z lokalnym DevTools, rzeczywisty WebView i zdarzenia dotykowe/ADB Wstecz; ustawienie wielkości czcionki Android, zmiana orientacji bez przeładowywania dokumentu, systemowe okna otwierania/drukowania/udostępnienia/zapisu, odrzucanie/anulowanie niezapisanej zmiany. To osobny test, a nie emulowanie urządzenia w Chromium.
+- Workflow Wydanie uruchamia oba testy na PR; podpisany APK Release zachowuje odrębny istniejący etap sprawdzania certyfikatu, ID i rosnącej wersji. APK Debug nie jest artefaktem dystrybucyjnym. Publikacja stabilna wymaga przejścia testów.
+- Testy nie używają żadnego prywatnego dokumentu ani zrzutu ekranu. Nie zastępują ręcznej instalacji na fizycznym telefonie lub Windows/Linux.
