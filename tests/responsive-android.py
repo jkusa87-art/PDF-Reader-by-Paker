@@ -87,6 +87,38 @@ def foreground():
     output=adb("shell","dumpsys","activity","activities")
     return "\n".join(line for line in output.splitlines() if "ResumedActivity" in line)
 
+def rotation_state(ui):
+    # Keep diagnostics to this isolated emulator; the guest has only generated fixtures.
+    info=adb("shell","dumpsys","display")
+    display=[line.strip() for line in info.splitlines()
+             if "rotation" in line.lower() and ("displayinfo" in line.lower()
+                                               or "mRotation" in line or "rotation=" in line)]
+    viewport=ui.evaluate("""({width:innerWidth,height:innerHeight,
+      dpr:devicePixelRatio,type:screen.orientation?.type,angle:screen.orientation?.angle,
+      visibility:document.visibilityState})""")
+    return {"foreground":foreground(),"rotationMode":adb("shell","wm","user-rotation"),
+            "display":display[:12],"viewport":viewport}
+
+
+def rotate_landscape(ui):
+    # Request a real WindowManager rotation, as opposed to a settings database
+    # write that the display policy may not apply immediately (API 35).
+    # In particular don't override activity orientation restrictions or inject
+    # fake CSS viewport dimensions to make this assertion pass.
+    assert PACKAGE in foreground(), foreground()
+    print("Before real rotation:",json.dumps(rotation_state(ui)),flush=True)
+    adb("shell","wm","user-rotation","lock","1")
+    try:
+        ui.wait("innerWidth>innerHeight")
+    except Exception as exc:
+        raise AssertionError(("WindowManager rotation did not produce landscape",
+                              rotation_state(ui))) from exc
+    state=rotation_state(ui)
+    assert PACKAGE in state["foreground"], state
+    assert state["viewport"]["width"]>state["viewport"]["height"], state
+    print("After real rotation:",json.dumps(state),flush=True)
+
+
 def require_external(ui,selector,kind):
     ui.tap(selector,wait_click=False)
     # Native activity can pause WebView before its DOM result can be queried;
@@ -101,8 +133,7 @@ def main():
     # 320dp, portrait, and offline banner fixture rendered by real Paker SDK; no network/private data.
     adb("shell","wm","density","320")
     adb("shell","wm","size","640x1400")
-    adb("shell","settings","put","system","accelerometer_rotation","0")
-    adb("shell","settings","put","system","user_rotation","0")
+    adb("shell","wm","user-rotation","lock","0")
     adb("shell","settings","put","system","font_scale","1.0")
     adb("shell","svc","wifi","disable")
     adb("shell","svc","data","disable")
@@ -134,8 +165,7 @@ def main():
         ui.wait("parseFloat(document.documentElement.style.getPropertyValue('--ui-scale'))>1.5")
         run_languages(ui,"native enlarged text")
         ui.tap("#btnMore"); ui.wait(MENU_BOUNDS)
-        adb("shell","settings","put","system","user_rotation","1")
-        ui.wait("innerWidth>innerHeight")
+        rotate_landscape(ui)
         ui.wait(MENU_BOUNDS)
         assert ui.evaluate(MENU_BOUNDS)
         ui.escape()
@@ -164,7 +194,7 @@ def main():
         adb("shell","wm","size","reset")
         adb("shell","wm","density","reset")
         adb("shell","settings","put","system","font_scale","1.0")
-        adb("shell","settings","put","system","user_rotation","0")
+        adb("shell","wm","user-rotation","free")
         adb("shell","svc","wifi","enable")
         adb("shell","svc","data","enable")
 
