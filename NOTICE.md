@@ -2,11 +2,11 @@
 
 ## Po polsku
 
-Copyright © 2026 jkusa87-art.
+Copyright © 2026 PakerSoft (pakersoft.com).
 
 PDF Reader by Paker jest wolnym oprogramowaniem: możesz go używać (także w firmie, szkole i urzędzie), rozpowszechniać
 i zmieniać na warunkach licencji **GNU General Public License w wersji 3** (plik [LICENSE.txt](LICENSE.txt)).
-Kopie i przeróbki muszą pozostać otwarte na tej samej licencji i zachować informację o autorze: **jkusa87-art**.
+Kopie i przeróbki muszą pozostać otwarte na tej samej licencji i zachować informację o autorze: **pakersoft.com**.
 
 Program jest udostępniany bez jakiejkolwiek gwarancji – szczegóły w licencji.
 
@@ -23,11 +23,11 @@ Oficjalne źródła: https://github.com/jkusa87-art i https://jkusa87-art.github
 
 ## In English
 
-Copyright © 2026 jkusa87-art.
+Copyright © 2026 PakerSoft (pakersoft.com).
 
 PDF Reader by Paker is free software: you can use it (including in companies, schools and public offices), redistribute
 and modify it under the terms of the **GNU General Public License version 3** (see [LICENSE.txt](LICENSE.txt)).
-Copies and modified versions must stay open under the same licence and credit the author: **jkusa87-art**.
+Copies and modified versions must stay open under the same licence and credit the author: **pakersoft.com**.
 
 This program is distributed without any warranty – see the licence for details.
 
