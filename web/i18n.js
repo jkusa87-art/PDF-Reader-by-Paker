@@ -60,6 +60,8 @@ const T = {
     openPdf: "Otwórz plik PDF", dropHint: "albo przeciągnij plik PDF w to okno", dropHere: "Upuść plik PDF, aby go otworzyć",
     recent: "Ostatnio otwierane", setDefault: "Ustaw jako domyślny program do PDF", loading: "Otwieranie…",
     showMore: "Pokaż więcej", showLess: "Pokaż mniej",
+    defaultSet: "Czytnik PDF by Paker jest teraz domyślną aplikacją PDF.", defaultFailed: "Nie udało się ustawić domyślnej aplikacji PDF. Sprawdź ustawienia systemu.",
+    rotateLeft: "Obróć widok w lewo", rotateRight: "Obróć widok w prawo",
     rotate: "Obróć strony", nightPages: "Tryb nocny dla stron", properties: "Właściwości dokumentu", closeDoc: "Zamknij dokument",
     settings: "Ustawienia", about: "O programie",
     pwdTitle: "Dokument chroniony hasłem", pwdAsk: "Wpisz hasło, aby otworzyć ten plik PDF.", pwdWrong: "Nieprawidłowe hasło. Spróbuj ponownie.",
@@ -201,6 +203,8 @@ const T = {
     openPdf: "Open a PDF file", dropHint: "or drag a PDF file into this window", dropHere: "Drop the PDF file to open it",
     recent: "Recent files", setDefault: "Set as the default PDF program", loading: "Opening…",
     showMore: "Show more", showLess: "Show less",
+    defaultSet: "PDF Reader by Paker is now the default PDF application.", defaultFailed: "Could not set the default PDF application. Check the system settings.",
+    rotateLeft: "Rotate view left", rotateRight: "Rotate view right",
     rotate: "Rotate pages", nightPages: "Night mode for pages", properties: "Document properties", closeDoc: "Close document",
     settings: "Settings", about: "About",
     pwdTitle: "Password-protected document", pwdAsk: "Enter the password to open this PDF file.", pwdWrong: "Wrong password. Please try again.",
@@ -289,6 +293,85 @@ const T = {
 };
 
 CODES.forEach((c, i) => { T[c] = Object.fromEntries(Object.entries(MORE).map(([k, v]) => [k, v[i]])); });
+
+// Linux association feedback and explicit view rotation labels.
+for (const [code, labels] of Object.entries({
+  "de": [
+    "PDF Reader by Paker ist jetzt die Standard-PDF-Anwendung.",
+    "Die Standard-PDF-Anwendung konnte nicht festgelegt werden. Prüfe die Systemeinstellungen.",
+    "Ansicht nach links drehen",
+    "Ansicht nach rechts drehen"
+  ],
+  "fr": [
+    "PDF Reader by Paker est désormais le lecteur PDF par défaut.",
+    "Impossible de définir le lecteur PDF par défaut. Vérifiez les paramètres système.",
+    "Pivoter la vue à gauche",
+    "Pivoter la vue à droite"
+  ],
+  "es": [
+    "PDF Reader by Paker es ahora la aplicación PDF predeterminada.",
+    "No se pudo configurar la aplicación PDF predeterminada. Comprueba los ajustes del sistema.",
+    "Girar vista a la izquierda",
+    "Girar vista a la derecha"
+  ],
+  "it": [
+    "PDF Reader by Paker è ora l’app PDF predefinita.",
+    "Impossibile impostare l’app PDF predefinita. Controlla le impostazioni di sistema.",
+    "Ruota vista a sinistra",
+    "Ruota vista a destra"
+  ],
+  "pt": [
+    "PDF Reader by Paker é agora a aplicação PDF predefinida.",
+    "Não foi possível definir a aplicação PDF predefinida. Verifique as definições do sistema.",
+    "Rodar vista à esquerda",
+    "Rodar vista à direita"
+  ],
+  "nl": [
+    "PDF Reader by Paker is nu de standaard PDF-app.",
+    "Kan de standaard PDF-app niet instellen. Controleer de systeeminstellingen.",
+    "Weergave linksom draaien",
+    "Weergave rechtsom draaien"
+  ],
+  "cs": [
+    "PDF Reader by Paker je nyní výchozí aplikací pro PDF.",
+    "Výchozí aplikaci PDF nelze nastavit. Zkontrolujte nastavení systému.",
+    "Otočit zobrazení doleva",
+    "Otočit zobrazení doprava"
+  ],
+  "sk": [
+    "PDF Reader by Paker je teraz predvolenou aplikáciou PDF.",
+    "Predvolenú aplikáciu PDF sa nepodarilo nastaviť. Skontrolujte nastavenia systému.",
+    "Otočiť zobrazenie doľava",
+    "Otočiť zobrazenie doprava"
+  ],
+  "uk": [
+    "PDF Reader by Paker тепер є типовою програмою для PDF.",
+    "Не вдалося встановити типову програму PDF. Перевірте налаштування системи.",
+    "Повернути вигляд ліворуч",
+    "Повернути вигляд праворуч"
+  ],
+  "ru": [
+    "PDF Reader by Paker теперь является приложением PDF по умолчанию.",
+    "Не удалось установить приложение PDF по умолчанию. Проверьте настройки системы.",
+    "Повернуть вид влево",
+    "Повернуть вид вправо"
+  ],
+  "tr": [
+    "PDF Reader by Paker artık varsayılan PDF uygulamasıdır.",
+    "Varsayılan PDF uygulaması ayarlanamadı. Sistem ayarlarını kontrol edin.",
+    "Görünümü sola döndür",
+    "Görünümü sağa döndür"
+  ],
+  "zh": [
+    "PDF Reader by Paker 现为默认 PDF 应用。",
+    "无法设置默认 PDF 应用。请检查系统设置。",
+    "向左旋转视图",
+    "向右旋转视图"
+  ]
+})) {
+  const [defaultSet, defaultFailed, rotateLeft, rotateRight] = labels;
+  Object.assign(T[code], { defaultSet, defaultFailed, rotateLeft, rotateRight });
+}
 
 let lang = "pl";
 
