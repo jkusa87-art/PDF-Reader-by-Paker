@@ -32,7 +32,7 @@ Version: $V
 Section: text
 Priority: optional
 Architecture: amd64
-Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libnotify4
+Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libnotify4, xdg-utils, libglib2.0-bin
 Installed-Size: $SIZE
 Maintainer: Jacek Kusa <j.kusa87@gmail.com>
 Homepage: https://github.com/jkusa87-art/PDF-Reader-by-Paker

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
@@ -9,6 +10,8 @@ internal static class LinuxPdfAssociation
     internal const string PortableId = "io.github.jkusa87art.PakerReader.Portable.desktop";
 
     // Desktop Entry Exec has two escaping layers, plus percent field codes.
+    // env is the executable GIO validates; the filename with percent codes is
+    // a separate argument, so GIO expands literal %% before launching it.
     internal static string DesktopEntry(string executable)
     {
         if (!Path.IsPathFullyQualified(executable) || executable.Any(char.IsControl))
@@ -17,7 +20,7 @@ internal static class LinuxPdfAssociation
             .Replace("$", "\\$").Replace("\x60", "\\\x60").Replace("%", "%%");
         quoted = quoted.Replace("\\", "\\\\");
         return "[Desktop Entry]\nType=Application\nName=PDF Reader by Paker\nName[pl]=Czytnik PDF by Paker\n"
-            + "Exec=\"" + quoted + "\" %f\nTerminal=false\nCategories=Office;Viewer;\nMimeType=application/pdf;\n";
+            + "Exec=/usr/bin/env -- \"" + quoted + "\" %f\nTerminal=false\nCategories=Office;Viewer;\nMimeType=application/pdf;\n";
     }
 
     internal static bool SetDefault()
@@ -55,15 +58,37 @@ internal static class LinuxPdfAssociation
             // Optional desktop cache refresh. xdg-mime can work without this utility.
             try { run("update-desktop-database", new[] { dir }); } catch { }
         }
-        var result = run("xdg-mime", new[] { "default", id, "application/pdf" });
-        if (result.code != 0) return false;
-        var query = run("xdg-mime", new[] { "query", "default", "application/pdf" });
-        return query.code == 0 && query.output.Trim() == id;
+        // Cinnamon and other GLib desktops resolve associations via GIO.
+        // Set through GIO first: some xdg-mime versions write a list in a
+        // different location or report success for an unlaunchable entry.
+        bool gioAvailable = true;
+        try
+        {
+            if (run("gio", new[] { "mime", "application/pdf", id }).code != 0) return false;
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 2) { gioAvailable = false; }
+
+        bool XdgMatches()
+        {
+            var query = run("xdg-mime", new[] { "query", "default", "application/pdf" });
+            return query.code == 0 && query.output.Trim() == id;
+        }
+        if (!gioAvailable || !XdgMatches())
+        {
+            if (run("xdg-mime", new[] { "default", id, "application/pdf" }).code != 0) return false;
+            if (!XdgMatches()) return false;
+        }
+        if (!gioAvailable) return true;
+        var gioQuery = run("gio", new[] { "mime", "application/pdf" });
+        string first = gioQuery.output.Split('\n')[0].Trim();
+        return gioQuery.code == 0 && first.StartsWith("Default application for ", StringComparison.Ordinal)
+            && first.EndsWith(": " + id, StringComparison.Ordinal);
     }
 
-    private static (int, string) Run(string command, string[] args)
+    internal static (int, string) Run(string command, string[] args)
     {
         var psi = new ProcessStartInfo(command) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        psi.Environment["LC_ALL"] = "C";
         foreach (string arg in args) psi.ArgumentList.Add(arg);
         using var p = Process.Start(psi) ?? throw new IOException("Cannot start desktop utility");
         var output = p.StandardOutput.ReadToEndAsync();
