@@ -23,7 +23,7 @@ namespace PakerReader.Droid;
     Theme = "@style/ReaderTheme",
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
                            ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |
-                           ConfigChanges.UiMode | ConfigChanges.Density)]
+                           ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.FontScale)]
 // otwieranie PDF z innych aplikacji (menedżer plików, poczta, przeglądarka)
 [IntentFilter(new[] { Intent.ActionView }, Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
     DataSchemes = new[] { "content", "file" }, DataMimeType = "application/pdf")]
@@ -50,7 +50,12 @@ public class MainActivity : Activity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+#if DEBUG
+        // Instrumentowane testy WebView instalują wyłącznie osobny APK Debug.
+        WebView.SetWebContentsDebuggingEnabled(true);
+#else
         WebView.SetWebContentsDebuggingEnabled(System.Diagnostics.Debugger.IsAttached);
+#endif
 
         _web = new WebView(this);
         var s = _web.Settings;
@@ -61,6 +66,7 @@ public class MainActivity : Activity
         s.BuiltInZoomControls = false;
         s.SetSupportZoom(false);
         s.MediaPlaybackRequiresUserGesture = true;
+        // Powiększenie dotyczy interfejsu, nie warstwy tekstowej PDF (współrzędne adnotacji).
         s.TextZoom = 100;
 #if PLAY_STORE
         s.UserAgentString += " PakerPlay"; // baner pokazuje tylko programy ze Sklepu
@@ -80,6 +86,18 @@ public class MainActivity : Activity
         _web.LoadUrl(Origin + "/web/index.html" + (withFile ? "?open=1" : ""));
     }
 
+    public override void OnConfigurationChanged(Android.Content.Res.Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        if (_ready) SendUiScale();
+    }
+
+    private void SendUiScale() => Send(new JsonObject
+    {
+        ["event"] = "uiScale",
+        ["value"] = (double)(Resources?.Configuration?.FontScale ?? 1f)
+    });
+
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
@@ -87,11 +105,11 @@ public class MainActivity : Activity
         if (_ready) HandleIntent(intent); else _pendingIntent = intent;
     }
 
-    /// <summary>Wstecz przy niezapisanych zmianach pyta o zamknięcie. false = zwykłe wyjście.</summary>
+    /// <summary>Wstecz najpierw zamyka menu i bieżący dokument (z ochroną zapisu), dopiero potem aplikację.</summary>
     private bool GoBack()
     {
-        if (!_dirty) return false;
-        Send(new JsonObject { ["event"] = "requestClose" });
+        if (!_ready) return false;
+        Send(new JsonObject { ["event"] = "menu", ["action"] = "back" });
         return true;
     }
 
@@ -163,6 +181,7 @@ public class MainActivity : Activity
     private void OnReady(bool autoUpdate)
     {
         _ready = true;
+        SendUiScale();
         Send(new JsonObject
         {
             ["event"] = "info",
