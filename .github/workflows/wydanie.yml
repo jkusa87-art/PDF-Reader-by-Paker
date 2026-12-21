@@ -127,9 +127,9 @@ jobs:
             echo
           } > release-body.md
           {
-            echo "Linux: sprawdzane skojarzenie PDF dla pakietów instalowanych i przenośnych. Obrót widoku PDF w obie strony."
+            echo "Trwały obrót wybranych stron PDF bez ochrony; chronione i podpisane dokumenty nie są przepisywane."
             echo
-            echo "Linux: verified PDF association for installed and portable packages. Rotate the PDF view in either direction."
+            echo "Persistent rotation of selected unprotected PDF pages; protected and signed documents are not rewritten."
             echo
           } >> release-body.md
 
