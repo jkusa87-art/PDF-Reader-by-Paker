@@ -32,7 +32,21 @@ async function openEditable(bytes) {
   const N = PDFName.of;
   let pdf;
   try { pdf = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true }); }
-  catch (e) { if (e instanceof EncryptedPDFError) throw protectedError(); throw e; }
+  catch (e) {
+    if (e instanceof EncryptedPDFError) throw protectedError();
+    // Encrypted object streams may fail strict parsing before the trailer is
+    // examined. A non-strict read can classify that failure, but must never
+    // provide a document for mutation or bypass the strict parse.
+    let protectedFile = false;
+    try {
+      const probe = await PDFDocument.load(bytes, { updateMetadata: false });
+      protectedFile = Boolean(probe.isEncrypted || probe.context.trailerInfo.Encrypt);
+    } catch (probeError) {
+      protectedFile = probeError instanceof EncryptedPDFError;
+    }
+    if (protectedFile) throw protectedError();
+    throw e;
+  }
   if (pdf.isEncrypted || pdf.context.trailerInfo.Encrypt || pdf.catalog.has(N("Perms"))) throw protectedError();
   const acro = pdf.catalog.lookupMaybe(N("AcroForm"), PDFDict);
   if (acro?.has(N("XFA"))) throw protectedError();
