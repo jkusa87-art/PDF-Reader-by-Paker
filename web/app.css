@@ -66,6 +66,7 @@ a { color: var(--accent); }
 }
 .group { display: flex; align-items: center; gap: 2px; }
 #toolbar .group, #navGroup .group { flex: none; }
+#toolbar.hide-labels .lbl { display: none; }
 html.paker-bar body#readerBody { padding-top: 0 !important; }
 html.paker-bar body > #toolbar { padding-right: max(12px, env(safe-area-inset-right)) !important; }
 #toolbar #paker-bar { position: static; flex: none; margin: 0; gap: 8px; }
@@ -345,7 +346,7 @@ dialog .chk { margin-top: 12px; font-size: 13px; }
 
 /* ── wąski ekran (telefon) ── */
 .wide-only { }
-@media (max-width: 1400px) {
+@media (max-width: 1600px) {
   #toolbar .lbl { display: none; }
   .wide-only { display: none !important; }
 }
