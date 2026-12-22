@@ -155,9 +155,17 @@ function openLink(url) {
   else window.open(url, "_blank", "noopener");
 }
 const repoUrl = () => "https://github.com/" + hostInfo.repo;
+// Uwagi trafiają na skrzynkę pakersoft@gmail.com przez Centrum zgłoszeń PakerSoft (nigdy publicznie na GitHuba).
+function feedbackUrl() {
+  const p = new URLSearchParams({ app: "pdf-reader", lang: getLang() });
+  if (hostInfo.version) p.set("version", hostInfo.version);
+  const platform = !host.connected ? "Web" : host.kind === "android" ? "Android" : "";
+  if (platform) p.set("platform", platform);
+  return "https://pakersoft.com/feedback/index.html#" + p;
+}
 function go(what) {
   if (what === "github") openLink("https://jkusa87-art.github.io/");
-  else if (what === "feedback") openLink(repoUrl() + "/issues/new/choose");
+  else if (what === "feedback") openLink(feedbackUrl());
   else if (what === "checkUpdate") checkUpdate();
 }
 document.addEventListener("click", e => {

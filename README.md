@@ -68,12 +68,7 @@ Po pobraniu zależności (`bash scripts/fetch-pdfjs.sh`) uruchom `node --test te
 
 ## Opinie, błędy, pomysły
 
-Program ma w menu **⋮ → Wyślij opinię / zgłoś błąd** – otwiera gotowy formularz na GitHubie:
-
-- 💬 [Napisz opinię](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=1-opinia.yml)
-- 🐞 [Zgłoś błąd](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=2-blad.yml)
-- 💡 [Zaproponuj funkcję](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=3-pomysl.yml)
-- 🗨️ [Dyskusje i pytania](https://github.com/jkusa87-art/PDF-Reader-by-Paker/discussions)
+Program ma w menu **⋮ → Wyślij opinię / zgłoś błąd** – otwiera [Centrum zgłoszeń PakerSoft](https://pakersoft.com/feedback/index.html#app=pdf-reader). Możesz też napisać od razu na pakersoft@gmail.com.
 
 Jeśli program Ci się przydał – zostaw ⭐ na GitHubie, to pomaga innym go znaleźć.
 

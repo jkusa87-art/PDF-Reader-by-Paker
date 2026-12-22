@@ -60,11 +60,7 @@ subscription just to sign a document. **PDF Reader by Paker** does the same for 
 
 ## Feedback, bugs, ideas
 
-Use **⋮ → Send feedback / report a bug** in the program, or:
-[feedback](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=1-opinia.yml) ·
-[bug report](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=2-blad.yml) ·
-[feature request](https://github.com/jkusa87-art/PDF-Reader-by-Paker/issues/new?template=3-pomysl.yml) ·
-[discussions](https://github.com/jkusa87-art/PDF-Reader-by-Paker/discussions).
+Use **⋮ → Send feedback / report a bug** in the program, open the [PakerSoft Feedback Center](https://pakersoft.com/feedback/index.html#app=pdf-reader&lang=en) or write to pakersoft@gmail.com.
 If you find the program useful, please leave a ⭐ on GitHub.
 
 ## Updates
