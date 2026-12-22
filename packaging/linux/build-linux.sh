@@ -34,7 +34,7 @@ Priority: optional
 Architecture: amd64
 Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libnotify4, xdg-utils, libglib2.0-bin
 Installed-Size: $SIZE
-Maintainer: PakerSoft <j.kusa87@gmail.com>
+Maintainer: PakerSoft <pakersoft@gmail.com>
 Homepage: https://github.com/jkusa87-art/PDF-Reader-by-Paker
 Description: PDF Reader by Paker - free PDF reader
  Reads, searches and prints PDF files, fills in forms and lets you
