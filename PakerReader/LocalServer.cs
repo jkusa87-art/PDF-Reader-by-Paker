@@ -19,8 +19,11 @@ internal sealed class LocalServer : IDisposable
 
     public string BaseUrl { get; }
 
-    public LocalServer(string webRoot)
+    private readonly WebPrefs? _prefs;
+
+    public LocalServer(string webRoot, WebPrefs? prefs = null)
     {
+        _prefs = prefs;
         _root = Path.GetFullPath(webRoot);
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
@@ -96,6 +99,11 @@ internal sealed class LocalServer : IDisposable
             return;
         }
         string rel = Uri.UnescapeDataString(path[prefix.Length..]);
+        if (_prefs != null && rel == "__prefs.js")
+        {
+            await Send(s, 200, "text/javascript; charset=utf-8", _prefs.Script(), keepAlive, method == "HEAD");
+            return;
+        }
         string? file = null;
         string mime;
         if (rel.StartsWith("__doc/"))
@@ -122,6 +130,8 @@ internal sealed class LocalServer : IDisposable
             await Send(s, 500, "text/plain", Encoding.UTF8.GetBytes(ex.Message), keepAlive, method == "HEAD");
             return;
         }
+        if (_prefs != null && rel == "index.html") // pamięć interfejsu musi być wczytana przed resztą skryptów
+            data = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(data).Replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\"><script src=\"__prefs.js\"></script>"));
         await Send(s, 200, mime, data, keepAlive, method == "HEAD");
     }
 
