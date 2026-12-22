@@ -185,21 +185,30 @@ static void verify_token(const wstring& expected) {
     BOOL in_job = FALSE;
     check(IsProcessInJob(GetCurrentProcess(), nullptr, &in_job) && in_job, "in job");
 }
+static void marker(HANDLE out, const char* text) {
+    // All stage labels are fixed compile-time strings in this synthetic probe.
+    // They never include paths, file data or input values.
+    write_all(out, text, static_cast<DWORD>(strlen(text)));
+}
 static int child() {
     HANDLE in = GetStdHandle(STD_INPUT_HANDLE), out = GetStdHandle(STD_OUTPUT_HANDLE);
+    marker(out, "START\n");
     const wstring expected = read_frame(in);
     const wstring profile_path = read_frame(in);
     const wstring private_file = read_frame(in);
     const wstring forbidden_write = read_frame(in);
     const wstring port_text = read_frame(in);
     const wstring mode = read_frame(in);
+    marker(out, "FRAMES_OK\n");
     eof(in);
+    marker(out, "EOF_OK\n");
     verify_token(expected);
+    marker(out, "TOKEN_OK\n");
     verify_child_env(profile_path);
+    marker(out, "ENV_OK\n");
     if (mode == L"hang") {
         // Parent proves actual deadline/job termination, not a sleep in the harness.
-        static constexpr char ready[] = "APPCONTAINER_HANG_READY";
-        write_all(out, ready, sizeof(ready)-1);
+        marker(out, "APPCONTAINER_HANG_READY");
         Sleep(INFINITE);
         return 2;
     }
@@ -211,6 +220,7 @@ static int child() {
                                    CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr));
     check(write_denied.value == INVALID_HANDLE_VALUE && GetLastError() == ERROR_ACCESS_DENIED,
           "installation folder write denied");
+    marker(out, "FILES_OK\n");
     // Open only an isolated local TCP endpoint. Never send packets to an external host.
     WSADATA wsa{};
     check(WSAStartup(MAKEWORD(2, 2), &wsa) == 0, "Winsock startup");
@@ -223,12 +233,31 @@ static int child() {
         target.sin_family = AF_INET;
         target.sin_port = htons(static_cast<u_short>(std::stoul(port_text)));
         target.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        check(connect(sock.value, reinterpret_cast<sockaddr*>(&target), sizeof(target)) == SOCKET_ERROR &&
-              WSAGetLastError() == WSAEACCES, "loopback connect denied");
+        u_long nonblocking = 1;
+        check(ioctlsocket(sock.value, FIONBIO, &nonblocking) == 0, "nonblocking loopback canary");
+        int rc = connect(sock.value, reinterpret_cast<sockaddr*>(&target), sizeof(target));
+        check(rc == SOCKET_ERROR, "unexpected loopback connection established");
+        int socket_error = WSAGetLastError();
+        if (socket_error == WSAEWOULDBLOCK) {
+            fd_set writable, exceptional;
+            FD_ZERO(&writable); FD_SET(sock.value, &writable);
+            FD_ZERO(&exceptional); FD_SET(sock.value, &exceptional);
+            timeval cap{3, 0};
+            const int ready = select(0, nullptr, &writable, &exceptional, &cap);
+            // A mere timeout or generic refusal is NOT evidence that a
+            // network capability was denied. Preserve strict WSAEACCES.
+            check(ready > 0, "loopback canary did not return explicit denial");
+            int length = sizeof(socket_error);
+            check(getsockopt(sock.value, SOL_SOCKET, SO_ERROR,
+                             reinterpret_cast<char*>(&socket_error), &length) == 0,
+                  "read loopback socket error");
+        }
+        check(socket_error == WSAEACCES, "loopback connect explicitly denied");
     }
     if (sock.value != INVALID_SOCKET) closesocket(sock.value);
     sock.value = INVALID_SOCKET;
     WSACleanup();
+    marker(out, "NETWORK_OK\n");
     wchar_t exe[MAX_PATH]{};
     check(GetModuleFileNameW(nullptr, exe, MAX_PATH) > 0, "get image");
     STARTUPINFOW si{};
@@ -248,9 +277,15 @@ static int child() {
     check(create_error == ERROR_ACCESS_DENIED || create_error == ERROR_NOT_ENOUGH_QUOTA,
           "process creation denied");
     // Fixed success reply after all canaries. No diagnostic data from an input document.
-    static constexpr char success[] = "APPCONTAINER_CANARIES_OK";
-    write_all(out, success, sizeof(success)-1);
+    marker(out, "PROCESS_OK\nAPPCONTAINER_CANARIES_OK");
     return 0;
+}
+static void log_bounded_failure(HANDLE stream, const char* label) {
+    DWORD available = 0;
+    if (PeekNamedPipe(stream, nullptr, 0, nullptr, &available, nullptr) && available) {
+        auto body = read_exact(stream, (std::min)(available, DWORD{512}));
+        std::cerr << label << ": " << std::string(body.begin(), body.end()) << "\n";
+    }
 }
 static void launch(const Profile& profile, const wstring& sid_text, const fs::path& exe,
                    const fs::path& private_file, const fs::path& write_path,
@@ -344,25 +379,30 @@ static void launch(const Profile& profile, const wstring& sid_text, const fs::pa
         check(WaitForSingleObject(process, 5000) == WAIT_OBJECT_0, "deadline killed process");
         DWORD exit = 0;
         check(GetExitCodeProcess(process, &exit) && exit == 123, "job termination exit code");
-        constexpr char wanted[] = "APPCONTAINER_HANG_READY";
+        constexpr char wanted[] = "START\nFRAMES_OK\nEOF_OK\nTOKEN_OK\nENV_OK\nAPPCONTAINER_HANG_READY";
         auto ready = read_exact(output_read, sizeof(wanted)-1);
         check(std::equal(ready.begin(), ready.end(), wanted), "hanging child entered verified token probe");
         eof(output_read); eof(error_read);
         std::cout << "Job deadline termination verified\n";
     } else {
-        check(waited == WAIT_OBJECT_0, "probe deadline");
+        if (waited != WAIT_OBJECT_0) {
+            // Kill before diagnostic read; only bounded fixed synthetic stage
+            // markers, not images, actual PDFs, or passwords.
+            TerminateJobObject(job, 124);
+            WaitForSingleObject(process, 5000);
+            log_bounded_failure(output_read, "last synthetic stages");
+            log_bounded_failure(error_read, "synthetic diagnostic");
+            check(false, "probe deadline");
+        }
         DWORD exit = 0;
         check(GetExitCodeProcess(process, &exit), "probe exit code");
         if (exit != 0) {
             // Fixed-size synthetic probe diagnostics, never actual PDF/password data.
-            DWORD available = 0;
-            if (PeekNamedPipe(error_read, nullptr, 0, nullptr, &available, nullptr) && available) {
-                auto failure = read_exact(error_read, (std::min)(available, DWORD{512}));
-                std::cerr << std::string(failure.begin(), failure.end()) << "\n";
-            }
+            log_bounded_failure(output_read, "last synthetic stages");
+            log_bounded_failure(error_read, "synthetic diagnostic");
             check(false, "probe exit");
         }
-        constexpr char wanted[] = "APPCONTAINER_CANARIES_OK";
+        constexpr char wanted[] = "START\nFRAMES_OK\nEOF_OK\nTOKEN_OK\nENV_OK\nFILES_OK\nNETWORK_OK\nPROCESS_OK\nAPPCONTAINER_CANARIES_OK";
         auto reply = read_exact(output_read, sizeof(wanted)-1);
         check(std::equal(reply.begin(), reply.end(), wanted), "probe reply");
         eof(output_read); eof(error_read);

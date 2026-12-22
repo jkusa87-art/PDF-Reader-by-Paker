@@ -292,3 +292,13 @@ block. A synthetic host environment sentinel must be absent in the child;
 its actual LOCALAPPDATA and temporary paths must be the disposable
 AppContainer's. No full environment fallback or credential inheritance.
 The new runtime result is pending; compilation alone proves no isolation.
+
+Windows attempt 50930365797 job 157220908312: actual MSVC compiled;
+minimal environment allowed CreateProcessW to succeed and the parent
+reached the resumed probe wait, but the child failed to return within
+the 12-second deadline. This establishes that error 203 is resolved,
+not that the boundary works. The next probe reports fixed synthetic
+progress markers (never input contents) and a bounded diagnostic after
+terminating the job on failure. Loopback connect is nonblocking with an
+internal three-second cap; only explicit WSAEACCES is counted as a
+denial. Timeout, generic connection refusal or startup hang still fail.
