@@ -35,7 +35,9 @@ GEOMETRY = """(() => {
       if(!el.getAttribute('aria-label')) errors.push('missing accessibility name: '+el.id);
       for(const other of header.slice(i+1)) if(overlaps(bounds(el),bounds(other))) errors.push('overlap: '+el.id+' '+other.id);
     }
-    for(const id of ['#paker-lang','#paker-theme','#btnMore','#btnOpen']) if(!visible($(id))) errors.push('missing '+id);
+    for(const id of ['#paker-settings','#btnMore','#btnOpen']) if(!visible($(id))) errors.push('missing '+id);
+    // w programie są tylko ustawienia: tryb i język wybiera się w ich oknie
+    for(const id of ['#paker-lang','#paker-theme']) if(visible($(id))) errors.push('unexpected '+id);
     const ad=$('#paker-ad');
     if(visible(ad) && !within(bounds(ad),screen)) errors.push('banner outside viewport');
     if(!document.body.classList.contains('no-doc')){
@@ -142,12 +144,9 @@ def exercise_controls(ui, label, compact=True):
     ui.wait("!!document.querySelector('dialog[open]')")
     ui.escape()
     ui.wait("!document.querySelector('dialog[open]')")
-    ui.tap("#paker-lang")
-    ui.wait("!!document.querySelector('#paker-lang-pop')")
-    assert ui.evaluate("document.querySelectorAll('#paker-lang-pop button').length===15")
-    ui.escape()
-    ui.tap("#paker-theme")
-    ui.tap("#paker-settings" if ui.evaluate("!!document.querySelector('#paker-settings')") else "#paker-fav")
+    ui.tap("#paker-settings")
+    ui.wait("!!document.querySelector('#paker-set')")
+    assert ui.evaluate("document.querySelectorAll('#paker-set .ps-grid button').length===15 && document.querySelectorAll('#paker-set .ps-seg button').length===3")
     ui.escape()
     print(f"{label}: navigation, zoom, search, sidebar, annotation & signature, Paker controls passed",flush=True)
 
