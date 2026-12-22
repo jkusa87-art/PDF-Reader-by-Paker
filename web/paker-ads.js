@@ -1,12 +1,14 @@
 /* Paker – wspólny baner na dole aplikacji. GPL-3.0, (C) 2026 PakerSoft (pakersoft.com)
+   WZORZEC: poprawiamy tylko wspolne/paker-ads.js w repozytorium strony i przenosimy bez zmian do programów.
    Użycie: <script src="paker-ads.js" data-app="ID-z-apps.json" defer></script>
-   Treść i grafiki: banners.json i folder banner/ na stronie jkusa87-art.github.io – zmiana tam
+   Opcje: data-compact (niski pasek zamiast ukrycia przy małej wysokości), data-css, data-offline, data-token (IP Scanner)
+   Treść i grafiki: banners.json i folder banner/ na stronie pakersoft.com – zmiana tam
    działa we wszystkich programach. Bez ciasteczek: tylko pobranie listy i obrazków. */
 (function () {
   'use strict';
   var SRC = 'https://pakersoft.com/banners.json';
   var opt = (document.currentScript && document.currentScript.dataset) || {};
-  var SITE = 'https://jkusa87-art.github.io/';
+  var SITE = 'https://pakersoft.com/';
   var KEY = 'paker-banners';
   var me = (document.currentScript && document.currentScript.dataset.app) || '';
   var ua = navigator.userAgent;
@@ -15,6 +17,8 @@
     : window.external && typeof window.external.sendMessage === 'function' ? function (m) { window.external.sendMessage(m); } : null;
   var os = /; wv\)/.test(ua) ? 'android'
     : tauri || hostSend || /Electron/.test(ua) ? (/Windows/.test(ua) ? 'windows' : 'linux') : 'web';
+  var directOpen = window.PakerAndroid && typeof window.PakerAndroid.openUrl === 'function' ? function (u) { window.PakerAndroid.openUrl(u); }
+    : window.paker && typeof window.paker.openUrl === 'function' ? function (u) { window.paker.openUrl(u); } : null;
   var store_ = /PakerPlay/.test(ua); /* wydanie ze Sklepu Google Play: tylko pozycje dostępne w Sklepie */
   /* język strony (14 języków), a gdy go nie ma na liście – angielski */
   var SEE = { pl: 'Zobacz', en: 'Open', de: 'Ansehen', fr: 'Voir', es: 'Ver', it: 'Vedi', pt: 'Ver', nl: 'Bekijken', cs: 'Zobrazit', sk: 'Zobraziť', uk: 'Переглянути', ru: 'Открыть', tr: 'Gör', zh: '查看' };
@@ -50,6 +54,7 @@
   /* obrazki tylko z naszej strony; ścieżki w banners.json są względne */
   var own = function (u) {
     if (!u) return '';
+    u = u.replace(/^https:\/\/jkusa87-art\.github\.io\//, SITE);
     u = /^https?:/.test(u) ? u : SITE + u.replace(/^\//, '');
     return u.indexOf(SITE) === 0 ? u : '';
   };
@@ -77,13 +82,19 @@
   var css = document.createElement(opt.css ? 'link' : 'style');
   if (opt.css) { css.rel = 'stylesheet'; css.href = opt.css; }
   else css.textContent =
+    '#paker-fb{position:fixed;right:10px;bottom:9px;z-index:5;box-sizing:border-box;height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border:1px solid rgba(128,128,128,.6);border-radius:99px;font-size:13px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap}#paker-fb[hidden]{display:none}#paker-fb:focus-visible{outline:2px solid var(--brand,#f08a24);outline-offset:2px}@media (max-width:640px){#paker-fb{padding:0 9px}#paker-fb span{display:none}}@media print{#paker-fb{display:none}}' +
+    (opt.compact !== undefined ? '@media screen and (max-height:420px){#paker-fb{bottom:3px}}' : '@media screen and (max-height:420px){#paker-fb{display:none}}') +
     '#paker-ad{position:fixed;left:0;right:0;bottom:0;z-index:4;height:48px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;' +
-    'border-top:1px solid rgba(128,128,128,.35);font-size:14px;text-decoration:none;white-space:nowrap}' +
-    '#paker-ad img{width:32px;height:32px;flex:none}#paker-ad img.wide{width:auto;max-width:100%;height:40px;object-fit:contain}#paker-ad b{flex:none}' +
+    'border-top:1px solid rgba(128,128,128,.35);font-size:14px;text-decoration:none;white-space:nowrap;overflow:hidden}' +
+    '#paker-ad img{width:32px;height:32px;flex:none}#paker-ad img.wide{width:auto;max-width:100%;height:40px;object-fit:contain}#paker-ad b{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}' +
     '#paker-ad b,#paker-ad span,#paker-ad em{color:inherit}#paker-ad span{overflow:hidden;text-overflow:ellipsis;opacity:.75}' +
     '#paker-ad em{flex:none;font-style:normal;font-weight:700;border:1.5px solid var(--brand,#f08a24);border-radius:99px;padding:2px 12px}' +
     'html.paker-ad-on{--paker-ad-h:48px}html.paker-ad-on body{box-sizing:border-box;padding-bottom:48px}' +
-    '@media print,(max-height:420px){#paker-ad{display:none}html.paker-ad-on{--paker-ad-h:0px}html.paker-ad-on body{padding-bottom:0}}';
+    '@media (max-width:480px){#paker-ad{gap:6px;padding:0 8px}#paker-ad span{display:none}#paker-ad em{padding:2px 8px}}' +
+    '@media print{#paker-ad{display:none}html.paker-ad-on{--paker-ad-h:0px}html.paker-ad-on body{padding-bottom:0}}' +
+    (opt.compact !== undefined
+      ? '@media screen and (max-height:420px){#paker-ad{height:36px;font-size:12px;gap:6px;padding:0 8px}#paker-ad img{width:26px;height:26px}#paker-ad img.wide{width:auto;height:30px}#paker-ad b{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}#paker-ad em{padding:1px 9px}html.paker-ad-on{--paker-ad-h:36px}html.paker-ad-on body{padding-bottom:36px}}'
+      : '@media screen and (max-height:420px){#paker-ad{display:none}html.paker-ad-on{--paker-ad-h:0px}html.paker-ad-on body{padding-bottom:0}}');
   document.head.appendChild(css);
 
   var bar = document.createElement('a');
@@ -92,13 +103,37 @@
   bar.rel = 'noopener';
   document.body.appendChild(bar);
   /* w oknie programu link otwiera przeglądarka systemowa, nie samo okno */
-  bar.addEventListener('click', function (e) {
-    if ((!tauri && !hostSend) || e.defaultPrevented) return; /* strona sama przekazuje linki */
+  function follow(e) {
+    if ((!tauri && !hostSend && !directOpen) || e.defaultPrevented) return; /* strona sama przekazuje linki */
     e.preventDefault();
     e.stopPropagation();
-    if (tauri) tauri.core.invoke('open_url', { url: bar.href });
-    else hostSend(JSON.stringify({ cmd: 'link', url: bar.href }));
-  });
+    if (tauri) tauri.core.invoke('open_url', { url: this.href });
+    else if (directOpen) directOpen(this.href);
+    else hostSend(JSON.stringify(opt.token !== undefined ? { cmd: 'link', url: this.href, token: location.pathname.split('/')[1] } : { cmd: 'link', url: this.href }));
+  }
+  bar.addEventListener('click', follow);
+
+  /* „Prześlij uwagi”: Centrum zgłoszeń, skąd e-mail idzie na pakersoft@gmail.com */
+  var FEEDBACK = { pl: 'Prześlij uwagi', en: 'Send feedback', de: 'Feedback senden', fr: 'Envoyer un avis', es: 'Enviar comentarios', it: 'Invia feedback', pt: 'Enviar comentários', nl: 'Feedback sturen', cs: 'Poslat připomínky', sk: 'Poslať pripomienky', uk: 'Надіслати відгук', ru: 'Отправить отзыв', tr: 'Geri bildirim gönder', zh: '发送反馈' };
+  var fb = document.createElement('a'), fbText = document.createElement('span');
+  fb.id = 'paker-fb';
+  fb.target = '_blank';
+  fb.rel = 'noopener';
+  fb.append('✉', fbText);
+  document.body.appendChild(fb);
+  fb.addEventListener('click', follow);
+  function feedback() {
+    var l = (document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0], p = new URLSearchParams({ app: me, lang: l === 'pl' ? 'pl' : 'en' });
+    var v = /\s[^\s\/]+\/(\d+\.\d+\.\d+[\w.-]*) Chrome\/\S+ Electron\//.exec(ua);
+    if (v) p.set('version', v[1]);
+    p.set('platform', { android: 'Android', windows: 'Windows', linux: /Mac/.test(ua) ? 'macOS' : 'Linux' }[os] || 'Web');
+    fb.href = SITE + 'feedback/index.html#' + p;
+    fbText.textContent = fb.title = FEEDBACK[l] || FEEDBACK.en;
+    fb.setAttribute('aria-label', fb.title);
+    fb.hidden = bar.style.display === 'none';
+    fb.style.color = bar.style.color;
+    bar.style.paddingRight = fb.offsetWidth ? fb.offsetWidth + 20 + 'px' : '';
+  }
 
   /* kolory bierzemy ze strony, więc pasek pasuje do motywu jasnego i ciemnego */
   function paint() {
@@ -107,8 +142,8 @@
       var c = getComputedStyle(els[i]).backgroundColor;
       if (c && c !== 'transparent' && !/, 0\)$/.test(c)) bg = c;
     }
-    bar.style.background = bg || '#fff';
-    bar.style.color = bg ? getComputedStyle(document.body).color : '#1d1d1f';
+    bar.style.background = bg || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#fff';
+    bar.style.color = getComputedStyle(document.body).color || '#1d1d1f';
   }
 
   var current = store.get(KEY);
@@ -149,15 +184,18 @@
     pic.src = wide;
     bar.appendChild(pic);
   }
-  render();
-  var watch = new MutationObserver(render);
+  function update() { render(); feedback(); }
+  update();
+  window.addEventListener('resize', feedback);
+  css.addEventListener('load', feedback); /* arkusz może dojść później */
+  var watch = new MutationObserver(update);
   watch.observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-theme', 'class'] });
   watch.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class'] });
   if (window.matchMedia) {
     var dark = window.matchMedia('(prefers-color-scheme: dark)');
-    if (dark.addEventListener) dark.addEventListener('change', paint);
+    if (dark.addEventListener) dark.addEventListener('change', update);
   }
   if (opt.offline === undefined) fetch(SRC, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-    if (d) { current = d; store.set(KEY, d); render(); }
+    if (d) { current = d; store.set(KEY, d); update(); }
   }).catch(function () {});
 })();

@@ -33,6 +33,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "skroty.nsh"
 
 !define MUI_ICON "pakerreader.ico"
 !define MUI_UNICON "pakerreader.ico"
@@ -357,6 +358,7 @@ Section "Uninstall"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}"
   DeleteRegValue HKLM "Software\RegisteredApplications" "${APPNAME}"
   DeleteRegKey HKLM "Software\Paker\PDFReader"
+  !insertmacro PakerUsunSkroty "$INSTDIR\${EXE}" all
   Delete "$SMPROGRAMS\PDF Reader by Paker.lnk"
   ${un.GetFileName} "$INSTDIR" $0
   ${If} $0 == "PDF Reader by Paker"

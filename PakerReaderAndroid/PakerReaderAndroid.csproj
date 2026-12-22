@@ -11,8 +11,8 @@
     <ApplicationId>io.github.jkusa87art.pakerreader</ApplicationId>
     <ApplicationTitle>PDF Reader by Paker</ApplicationTitle>
     <!-- wersja: w GitHub Actions ustawiana z tagu (np. v1.0.0 -> 1.0.0 / 10000) -->
-    <ApplicationDisplayVersion>0.11.13</ApplicationDisplayVersion>
-    <ApplicationVersion>1113</ApplicationVersion>
+    <ApplicationDisplayVersion>0.11.14</ApplicationDisplayVersion>
+    <ApplicationVersion>1114</ApplicationVersion>
     <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/PDF-Reader-by-Paker</UpdateRepo>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
