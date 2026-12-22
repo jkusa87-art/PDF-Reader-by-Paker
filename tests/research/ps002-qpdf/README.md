@@ -332,3 +332,20 @@ The identity predicate also has an explicitly synthetic positive fixture
 and ten negative variants (other port/address, stale/future time, missing
 package flag, different application, missing/different SID, allow event,
 inbound direction); these do not substitute for the real WFP evidence.
+
+Actual Windows job 157446942032 on e31acb8bfa49591e23e00aebe116d813267d1fe0
+compiled successfully and passed the identity matcher fixtures, exact SID
+nonexemption both times, actual Job deadline, host listener both times,
+actual child token/environment/read/write/child-creation checks. The
+child still had a pending socket and no matching WFP kernel denial; the
+job failed as required. This establishes separate process and deadline
+canaries, NOT network isolation. A final narrowly scoped diagnostic uses
+read-only collection/keyword-option queries and aggregate counts of event
+types (including capability-drop), exact identity matches and matching ALE
+layer for the same synthetic app + ephemeral port + TCP + time window only.
+No raw events/identifiers are exposed or global policy changed. No other
+event type or timeout is accepted as evidence by this diagnostic. If the
+runner cannot supply valid WFP evidence, the Windows research remains
+blocked and must use a suitable separately approved test environment or
+an independently auditable alternative; do not keep repeating equivalent
+runs or release a Windows worker without that evidence.

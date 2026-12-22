@@ -178,11 +178,14 @@ static void test_wfp_identity(PSID subject) {
 }
 static bool matching_drop(const FWPM_NET_EVENT2& event, const FILETIME& started,
                           const FILETIME& ended, PSID subject, const FWP_BYTE_BLOB& expected_app,
-                          unsigned short port, HANDLE engine) {
+                          unsigned short port, HANDLE engine, unsigned& identity_count,
+                          unsigned& ale_count) {
     if (!matching_drop_identity(event, started, ended, subject, expected_app, port)) return false;
+    ++identity_count;
     WfpMemory<FWPM_LAYER0> layer;
     wfp_ok(FwpmLayerGetById0(engine, event.classifyDrop->layerId, &layer.value), "read matched WFP layer");
     if (!layer.value || !IsEqualGUID(layer.value->layerKey, FWPM_LAYER_ALE_AUTH_CONNECT_V4)) return false;
+    ++ale_count;
     WfpMemory<FWPM_FILTER0> filter;
     wfp_ok(FwpmFilterGetById0(engine, event.classifyDrop->filterId, &filter.value), "read matched WFP filter");
     return filter.value && IsEqualGUID(filter.value->layerKey, FWPM_LAYER_ALE_AUTH_CONNECT_V4) &&
@@ -193,13 +196,25 @@ static void verify_wfp_loopback_drop(const fs::path& exe, PSID subject,
     WfpEngine engine;
     wfp_ok(FwpmEngineOpen0(nullptr, RPC_C_AUTHN_WINNT, nullptr, nullptr, &engine.value),
            "open read-only WFP evidence session");
+    // Report only numeric collection/keyword settings, via the read-only API.
+    // These are diagnostics, not evidence, and never modified.
+    for (auto option : {FWPM_ENGINE_COLLECT_NET_EVENTS, FWPM_ENGINE_NET_EVENT_MATCH_ANY_KEYWORDS}) {
+        WfpMemory<FWP_VALUE0> value;
+        DWORD rc = FwpmEngineGetOption0(engine.value, option, &value.value);
+        if (rc == ERROR_SUCCESS && value.value && value.value->type == FWP_UINT32)
+            std::cout << "Read-only WFP collection option " << static_cast<unsigned>(option)
+                      << " = " << value.value->uint32 << "\n";
+        else std::cout << "Read-only WFP collection option unavailable/type mismatch (code " << rc << ")\n";
+    }
     WfpMemory<FWP_BYTE_BLOB> app;
     wfp_ok(FwpmGetAppIdFromFileName0(exe.c_str(), &app.value), "resolve exact synthetic WFP app identifier");
     check(app.value && app.value->data && app.value->size > 0, "valid WFP app identifier");
-    // Query only this app + its ephemeral remote port + TCP drop classification.
+    // Query only this app + its ephemeral remote port + TCP. Aggregate other
+    // scoped event types solely for diagnosis; only the same strict matched
+    // CLASSIFY_DROP + real blocking ALE filter can pass.
     // Do not enumerate unrelated global events, change collection settings,
     // configure audit policy, alter rules or export logs.
-    FWPM_FILTER_CONDITION0 conditions[4]{};
+    FWPM_FILTER_CONDITION0 conditions[3]{};
     conditions[0].fieldKey = FWPM_CONDITION_ALE_APP_ID;
     conditions[0].conditionValue.type = FWP_BYTE_BLOB_TYPE;
     conditions[0].conditionValue.byteBlob = app.value;
@@ -209,15 +224,12 @@ static void verify_wfp_loopback_drop(const fs::path& exe, PSID subject,
     conditions[2].fieldKey = FWPM_CONDITION_IP_PROTOCOL;
     conditions[2].conditionValue.type = FWP_UINT8;
     conditions[2].conditionValue.uint8 = IPPROTO_TCP;
-    conditions[3].fieldKey = FWPM_CONDITION_NET_EVENT_TYPE;
-    conditions[3].conditionValue.type = FWP_UINT32;
-    conditions[3].conditionValue.uint32 = FWPM_NET_EVENT_TYPE_CLASSIFY_DROP;
     for (auto& c : conditions) c.matchType = FWP_MATCH_EQUAL;
     for (int attempt = 0; attempt < 4; ++attempt) {
         FWPM_NET_EVENT_ENUM_TEMPLATE0 select_events{};
         select_events.startTime = started;
         GetSystemTimeAsFileTime(&select_events.endTime);
-        select_events.numFilterConditions = 4;
+        select_events.numFilterConditions = 3;
         select_events.filterCondition = conditions;
         WfpEnum enumeration{engine.value};
         wfp_ok(FwpmNetEventCreateEnumHandle0(engine.value, &select_events, &enumeration.value),
@@ -228,13 +240,24 @@ static void verify_wfp_loopback_drop(const fs::path& exe, PSID subject,
         wfp_ok(FwpmNetEventEnum2(engine.value, enumeration.value, limit, &events.value, &count),
                "read scoped WFP evidence (collection must already be enabled)");
         check(count < limit && (!count || events.value), "bounded synthetic WFP events");
+        unsigned classify_count = 0, capability_count = 0, allow_count = 0, identities = 0, ale = 0;
         for (UINT32 i = 0; i < count; ++i) {
-            if (events.value[i] && matching_drop(*events.value[i], started, select_events.endTime,
-                                                 subject, *app.value, port, engine.value)) {
+            if (!events.value[i]) continue;
+            const auto& event = *events.value[i];
+            // No SID, path, address, port, filter name or event data is emitted.
+            if (event.type == FWPM_NET_EVENT_TYPE_CLASSIFY_DROP) ++classify_count;
+            if (event.type == FWPM_NET_EVENT_TYPE_CAPABILITY_DROP) ++capability_count;
+            if (event.type == FWPM_NET_EVENT_TYPE_CLASSIFY_ALLOW ||
+                event.type == FWPM_NET_EVENT_TYPE_CAPABILITY_ALLOW) ++allow_count;
+            if (matching_drop(event, started, select_events.endTime,
+                              subject, *app.value, port, engine.value, identities, ale)) {
                 std::cout << "Kernel WFP classify-drop matched exact fresh AppContainer SID, application, TCP loopback port, time and blocking ALE connect filter\n";
                 return;
             }
         }
+        std::cout << "Scoped WFP evidence: total=" << count << " classify-drop=" << classify_count
+                  << " capability-drop=" << capability_count << " allow=" << allow_count
+                  << " exact-identity=" << identities << " matching-ALE-layer=" << ale << "\n";
         if (attempt < 3) Sleep(500);
     }
     check(false, "loopback timeout lacks independently matched kernel denial; not passed");
