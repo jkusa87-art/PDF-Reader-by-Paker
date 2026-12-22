@@ -184,7 +184,7 @@ def main():
         ui.call('Page.reload')
         ui.wait("!!window.__reader && !!document.querySelector('#paker-ad') && !document.querySelector('#paker-ad').hidden")
         assert ui.evaluate("innerWidth")<=360
-        assert ui.evaluate("document.body.classList.contains('android')")
+        ui.wait("document.body.classList.contains('android')")
         check_layout(ui,"native welcome")
         require_external(ui,"#btnOpen","Open")
         ui.evaluate(OPEN_DOCUMENT)
