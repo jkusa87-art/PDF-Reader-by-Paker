@@ -302,3 +302,33 @@ progress markers (never input contents) and a bounded diagnostic after
 terminating the job on failure. Loopback connect is nonblocking with an
 internal three-second cap; only explicit WSAEACCES is counted as a
 denial. Timeout, generic connection refusal or startup hang still fail.
+
+Windows attempt 50930859260 job 157222559585 ran the actual native
+probe and emitted START, FRAMES_OK, EOF_OK, TOKEN_OK, ENV_OK and FILES_OK.
+The loopback select was still pending at three seconds; no WSAEACCES
+was observed. The probe failed. It did not establish network denial,
+process-creation denial or the Job deadline. Linux in the same attempt
+(job 157222559013) passed the independent qpdf audit and all six groups.
+
+The next research probe verifies the exact fresh AppContainer SID is not
+loopback exempt with the documented read-only
+[NetworkIsolationGetAppContainerConfig](https://learn.microsoft.com/windows/win32/api/networkisolation/nf-networkisolation-networkisolationgetappcontainerconfig)
+API, both before and after the network attempt. It tests the Job deadline
+first, independently, and requires positive host loopback controls before
+and after the child probe plus no unexpected child connection at the
+listener. An explicit Winsock WSAEACCES remains evidence; a merely pending
+socket is reported as pending, never as success. The pending case can only
+pass if the trusted host finds a real scoped WFP CLASSIFY_DROP event using
+[FwpmNetEventEnum2](https://learn.microsoft.com/windows/win32/api/fwpmu/nf-fwpmu-fwpmneteventenum2)
+with exact application ID, package SID, TCP loopback destination port/address,
+probe time range, and actual blocking ALE_AUTH_CONNECT_V4 filter/layer.
+No firewall rule, event-collection setting or loopback exception is modified;
+if collection is disabled, access denied, no match exists, or the evidence
+is otherwise unavailable, the gate remains a failure. No unrelated event
+data, SID, image path or endpoint is printed. This is only an isolated
+synthetic loopback canary, not a proof of complete Windows network isolation.
+Native Windows execution of this revised probe is pending.
+The identity predicate also has an explicitly synthetic positive fixture
+and ten negative variants (other port/address, stale/future time, missing
+package flag, different application, missing/different SID, allow event,
+inbound direction); these do not substitute for the real WFP evidence.

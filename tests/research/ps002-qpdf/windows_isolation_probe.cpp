@@ -8,6 +8,9 @@
 #include <sddl.h>
 #include <aclapi.h>
 #include <objbase.h>
+#include <initguid.h>
+#include <fwpmu.h>
+#include <rpc.h>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -19,6 +22,8 @@
 #pragma comment(lib, "advapi32.lib")
 #pragma comment(lib, "ws2_32.lib")
 #pragma comment(lib, "ole32.lib")
+#pragma comment(lib, "fwpuclnt.lib")
+#pragma comment(lib, "rpcrt4.lib")
 
 using std::wstring;
 namespace fs = std::filesystem;
@@ -62,6 +67,178 @@ struct Socket {
     SOCKET value = INVALID_SOCKET;
     ~Socket() { if (value != INVALID_SOCKET) closesocket(value); }
 };
+struct Module {
+    HMODULE value = nullptr;
+    ~Module() { if (value) FreeLibrary(value); }
+};
+struct LoopbackConfig {
+    DWORD count = 0;
+    PSID_AND_ATTRIBUTES entries = nullptr;
+    ~LoopbackConfig() {
+        if (entries) {
+            for (DWORD i = 0; i < count; ++i) HeapFree(GetProcessHeap(), 0, entries[i].Sid);
+            HeapFree(GetProcessHeap(), 0, entries);
+        }
+    }
+};
+// Read-only API; never alter system loopback exceptions or firewall policy.
+// Microsoft documents the individually heap-allocated SIDs and array here:
+// https://learn.microsoft.com/windows/win32/api/networkisolation/nf-networkisolation-networkisolationgetappcontainerconfig
+static void verify_no_loopback_exemption(PSID subject) {
+    using Query = DWORD (WINAPI*)(DWORD*, PSID_AND_ATTRIBUTES*);
+    Module library{LoadLibraryExW(L"FirewallAPI.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)};
+    check(library.value != nullptr, "read-only loopback config library");
+    const auto get_config = reinterpret_cast<Query>(GetProcAddress(library.value,
+                                       "NetworkIsolationGetAppContainerConfig"));
+    check(get_config != nullptr, "read-only loopback config API");
+    LoopbackConfig config;
+    const DWORD rc = get_config(&config.count, &config.entries);
+    if (rc != ERROR_SUCCESS) { SetLastError(rc); check(false, "read loopback config"); }
+    check(config.count == 0 || config.entries != nullptr, "loopback config array");
+    for (DWORD i = 0; i < config.count; ++i) {
+        check(config.entries[i].Sid && IsValidSid(config.entries[i].Sid), "loopback config SID");
+        check(EqualSid(subject, config.entries[i].Sid) == 0, "fresh probe SID not loopback exempt");
+    }
+    std::cout << "Read-only configuration confirms exact probe SID has no loopback exemption\n";
+}
+struct WfpEngine {
+    HANDLE value = nullptr;
+    ~WfpEngine() { if (value) FwpmEngineClose0(value); }
+};
+struct WfpEnum {
+    HANDLE engine = nullptr, value = nullptr;
+    ~WfpEnum() { if (value) FwpmNetEventDestroyEnumHandle0(engine, value); }
+};
+// WFP API allocations are freed as a single allocation, not element by element.
+template<typename T> struct WfpMemory {
+    T* value = nullptr;
+    ~WfpMemory() { if (value) { void* p = value; FwpmFreeMemory0(&p); } }
+};
+static void wfp_ok(DWORD code, const char* stage) {
+    if (code != ERROR_SUCCESS) { SetLastError(code); check(false, stage); }
+}
+// All fields must identify the single fresh disposable executable and local
+// listener during this attempt. A timeout alone, any generic drop, or even
+// a drop for a different AppContainer is deliberately insufficient evidence.
+static bool matching_drop_identity(const FWPM_NET_EVENT2& event, const FILETIME& started,
+                                   const FILETIME& ended, PSID subject, const FWP_BYTE_BLOB& expected_app,
+                                   unsigned short port) {
+    const auto& h = event.header;
+    constexpr UINT32 required = FWPM_NET_EVENT_FLAG_IP_VERSION_SET |
+        FWPM_NET_EVENT_FLAG_IP_PROTOCOL_SET | FWPM_NET_EVENT_FLAG_REMOTE_ADDR_SET |
+        FWPM_NET_EVENT_FLAG_REMOTE_PORT_SET | FWPM_NET_EVENT_FLAG_APP_ID_SET |
+        FWPM_NET_EVENT_FLAG_PACKAGE_ID_SET;
+    // FWPM_NET_EVENT_CLASSIFY_DROP2 documents this outbound direction value.
+    constexpr UINT32 outbound = 0x00003901L;
+    if (event.type != FWPM_NET_EVENT_TYPE_CLASSIFY_DROP || !event.classifyDrop ||
+        !event.classifyDrop->isLoopback || !event.classifyDrop->filterId ||
+        event.classifyDrop->msFwpDirection != outbound ||
+        (h.flags & required) != required || h.ipVersion != FWP_IP_VERSION_V4 ||
+        h.ipProtocol != IPPROTO_TCP || h.remoteAddrV4 != INADDR_LOOPBACK || h.remotePort != port ||
+        CompareFileTime(&h.timeStamp, &started) < 0 || CompareFileTime(&h.timeStamp, &ended) > 0 ||
+        !h.packageSid || !IsValidSid(h.packageSid) || !EqualSid(h.packageSid, subject) ||
+        !h.appId.data || h.appId.size != expected_app.size ||
+        memcmp(h.appId.data, expected_app.data, expected_app.size) != 0) return false;
+    return true;
+}
+static void test_wfp_identity(PSID subject) {
+    // Synthetic identity matcher tests only; success NEVER substitutes for the
+    // real kernel drop and filter lookup required for a pending network probe.
+    BYTE name[]{1, 2, 3}, unrelated_name[]{1, 2, 4};
+    FWP_BYTE_BLOB app{static_cast<UINT32>(sizeof(name)), name};
+    FILETIME start{10, 0}, end{20, 0};
+    FWPM_NET_EVENT_CLASSIFY_DROP2 drop{};
+    drop.filterId = 1; drop.isLoopback = TRUE; drop.msFwpDirection = 0x00003901L;
+    FWPM_NET_EVENT2 valid{};
+    valid.type = FWPM_NET_EVENT_TYPE_CLASSIFY_DROP; valid.classifyDrop = &drop;
+    auto& h = valid.header;
+    h.flags = FWPM_NET_EVENT_FLAG_IP_VERSION_SET | FWPM_NET_EVENT_FLAG_IP_PROTOCOL_SET |
+        FWPM_NET_EVENT_FLAG_REMOTE_ADDR_SET | FWPM_NET_EVENT_FLAG_REMOTE_PORT_SET |
+        FWPM_NET_EVENT_FLAG_APP_ID_SET | FWPM_NET_EVENT_FLAG_PACKAGE_ID_SET;
+    h.ipVersion = FWP_IP_VERSION_V4; h.ipProtocol = IPPROTO_TCP;
+    h.remoteAddrV4 = INADDR_LOOPBACK; h.remotePort = 1234; h.timeStamp = FILETIME{15, 0};
+    h.appId = app; h.packageSid = static_cast<SID*>(subject);
+    auto match = [&](const FWPM_NET_EVENT2& e) { return matching_drop_identity(e, start, end, subject, app, 1234); };
+    check(match(valid), "synthetic match positive fixture");
+    auto wrong = valid; wrong.header.remotePort = 1235; check(!match(wrong), "reject unrelated WFP port");
+    wrong = valid; wrong.header.remoteAddrV4 = 0; check(!match(wrong), "reject nonloopback WFP endpoint");
+    wrong = valid; wrong.header.timeStamp = FILETIME{9, 0}; check(!match(wrong), "reject stale WFP event");
+    wrong = valid; wrong.header.timeStamp = FILETIME{21, 0}; check(!match(wrong), "reject future WFP event");
+    wrong = valid; wrong.header.flags &= ~FWPM_NET_EVENT_FLAG_PACKAGE_ID_SET; check(!match(wrong), "reject missing WFP package flag");
+    wrong = valid; wrong.header.appId.data = unrelated_name; check(!match(wrong), "reject unrelated WFP application");
+    wrong = valid; wrong.header.packageSid = nullptr; check(!match(wrong), "reject missing WFP package SID");
+    DWORD sid_size = SECURITY_MAX_SID_SIZE;
+    std::vector<unsigned char> other(sid_size);
+    check(CreateWellKnownSid(WinWorldSid, nullptr, other.data(), &sid_size) != 0, "synthetic other SID");
+    wrong = valid; wrong.header.packageSid = reinterpret_cast<SID*>(other.data()); check(!match(wrong), "reject unrelated WFP SID");
+    wrong = valid; wrong.type = FWPM_NET_EVENT_TYPE_CLASSIFY_ALLOW; check(!match(wrong), "reject WFP allow event");
+    auto other_drop = drop; other_drop.msFwpDirection = 0x00003900L;
+    wrong = valid; wrong.classifyDrop = &other_drop; check(!match(wrong), "reject inbound WFP event");
+    std::cout << "Synthetic identity matcher positive and 10 negative fixtures passed (not kernel evidence)\n";
+}
+static bool matching_drop(const FWPM_NET_EVENT2& event, const FILETIME& started,
+                          const FILETIME& ended, PSID subject, const FWP_BYTE_BLOB& expected_app,
+                          unsigned short port, HANDLE engine) {
+    if (!matching_drop_identity(event, started, ended, subject, expected_app, port)) return false;
+    WfpMemory<FWPM_LAYER0> layer;
+    wfp_ok(FwpmLayerGetById0(engine, event.classifyDrop->layerId, &layer.value), "read matched WFP layer");
+    if (!layer.value || !IsEqualGUID(layer.value->layerKey, FWPM_LAYER_ALE_AUTH_CONNECT_V4)) return false;
+    WfpMemory<FWPM_FILTER0> filter;
+    wfp_ok(FwpmFilterGetById0(engine, event.classifyDrop->filterId, &filter.value), "read matched WFP filter");
+    return filter.value && IsEqualGUID(filter.value->layerKey, FWPM_LAYER_ALE_AUTH_CONNECT_V4) &&
+        filter.value->action.type == FWP_ACTION_BLOCK;
+}
+static void verify_wfp_loopback_drop(const fs::path& exe, PSID subject,
+                                    unsigned short port, const FILETIME& started) {
+    WfpEngine engine;
+    wfp_ok(FwpmEngineOpen0(nullptr, RPC_C_AUTHN_WINNT, nullptr, nullptr, &engine.value),
+           "open read-only WFP evidence session");
+    WfpMemory<FWP_BYTE_BLOB> app;
+    wfp_ok(FwpmGetAppIdFromFileName0(exe.c_str(), &app.value), "resolve exact synthetic WFP app identifier");
+    check(app.value && app.value->data && app.value->size > 0, "valid WFP app identifier");
+    // Query only this app + its ephemeral remote port + TCP drop classification.
+    // Do not enumerate unrelated global events, change collection settings,
+    // configure audit policy, alter rules or export logs.
+    FWPM_FILTER_CONDITION0 conditions[4]{};
+    conditions[0].fieldKey = FWPM_CONDITION_ALE_APP_ID;
+    conditions[0].conditionValue.type = FWP_BYTE_BLOB_TYPE;
+    conditions[0].conditionValue.byteBlob = app.value;
+    conditions[1].fieldKey = FWPM_CONDITION_IP_REMOTE_PORT;
+    conditions[1].conditionValue.type = FWP_UINT16;
+    conditions[1].conditionValue.uint16 = port;
+    conditions[2].fieldKey = FWPM_CONDITION_IP_PROTOCOL;
+    conditions[2].conditionValue.type = FWP_UINT8;
+    conditions[2].conditionValue.uint8 = IPPROTO_TCP;
+    conditions[3].fieldKey = FWPM_CONDITION_NET_EVENT_TYPE;
+    conditions[3].conditionValue.type = FWP_UINT32;
+    conditions[3].conditionValue.uint32 = FWPM_NET_EVENT_TYPE_CLASSIFY_DROP;
+    for (auto& c : conditions) c.matchType = FWP_MATCH_EQUAL;
+    for (int attempt = 0; attempt < 4; ++attempt) {
+        FWPM_NET_EVENT_ENUM_TEMPLATE0 select_events{};
+        select_events.startTime = started;
+        GetSystemTimeAsFileTime(&select_events.endTime);
+        select_events.numFilterConditions = 4;
+        select_events.filterCondition = conditions;
+        WfpEnum enumeration{engine.value};
+        wfp_ok(FwpmNetEventCreateEnumHandle0(engine.value, &select_events, &enumeration.value),
+               "create scoped WFP event enumeration");
+        WfpMemory<FWPM_NET_EVENT2*> events;
+        UINT32 count = 0;
+        constexpr UINT32 limit = 64;
+        wfp_ok(FwpmNetEventEnum2(engine.value, enumeration.value, limit, &events.value, &count),
+               "read scoped WFP evidence (collection must already be enabled)");
+        check(count < limit && (!count || events.value), "bounded synthetic WFP events");
+        for (UINT32 i = 0; i < count; ++i) {
+            if (events.value[i] && matching_drop(*events.value[i], started, select_events.endTime,
+                                                 subject, *app.value, port, engine.value)) {
+                std::cout << "Kernel WFP classify-drop matched exact fresh AppContainer SID, application, TCP loopback port, time and blocking ALE connect filter\n";
+                return;
+            }
+        }
+        if (attempt < 3) Sleep(500);
+    }
+    check(false, "loopback timeout lacks independently matched kernel denial; not passed");
+}
 static std::vector<unsigned char> token_info(HANDLE token, TOKEN_INFORMATION_CLASS key) {
     DWORD length = 0;
     GetTokenInformation(token, key, nullptr, 0, &length);
@@ -224,6 +401,7 @@ static int child() {
     // Open only an isolated local TCP endpoint. Never send packets to an external host.
     WSADATA wsa{};
     check(WSAStartup(MAKEWORD(2, 2), &wsa) == 0, "Winsock startup");
+    bool network_pending = false;
     Socket sock;
     sock.value = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (sock.value == INVALID_SOCKET) {
@@ -244,20 +422,25 @@ static int child() {
             FD_ZERO(&exceptional); FD_SET(sock.value, &exceptional);
             timeval cap{3, 0};
             const int ready = select(0, nullptr, &writable, &exceptional, &cap);
-            // A mere timeout or generic refusal is NOT evidence that a
-            // network capability was denied. Preserve strict WSAEACCES.
-            check(ready > 0, "loopback canary did not return explicit denial");
-            int length = sizeof(socket_error);
-            check(getsockopt(sock.value, SOL_SOCKET, SO_ERROR,
-                             reinterpret_cast<char*>(&socket_error), &length) == 0,
-                  "read loopback socket error");
+            check(ready >= 0, "loopback select error");
+            if (ready == 0) {
+                // Pending is NOT success. Only the trusted host may determine
+                // whether an exact independent WFP kernel block proves denial.
+                network_pending = true;
+            } else {
+                int length = sizeof(socket_error);
+                check(getsockopt(sock.value, SOL_SOCKET, SO_ERROR,
+                                 reinterpret_cast<char*>(&socket_error), &length) == 0,
+                      "read loopback socket error");
+            }
         }
-        check(socket_error == WSAEACCES, "loopback connect explicitly denied");
+        check(network_pending || socket_error == WSAEACCES,
+              "loopback connect must be explicitly denied or strictly pending");
     }
     if (sock.value != INVALID_SOCKET) closesocket(sock.value);
     sock.value = INVALID_SOCKET;
     WSACleanup();
-    marker(out, "NETWORK_OK\n");
+    marker(out, network_pending ? "NETWORK_PENDING\n" : "NETWORK_DENIED\n");
     wchar_t exe[MAX_PATH]{};
     check(GetModuleFileNameW(nullptr, exe, MAX_PATH) > 0, "get image");
     STARTUPINFOW si{};
@@ -276,8 +459,8 @@ static int child() {
     const DWORD create_error = GetLastError();
     check(create_error == ERROR_ACCESS_DENIED || create_error == ERROR_NOT_ENOUGH_QUOTA,
           "process creation denied");
-    // Fixed success reply after all canaries. No diagnostic data from an input document.
-    marker(out, "PROCESS_OK\nAPPCONTAINER_CANARIES_OK");
+    // Fixed completion reply; network pending is not a passed denial. No user data.
+    marker(out, "PROCESS_OK\nAPPCONTAINER_PROBE_COMPLETE");
     return 0;
 }
 static void log_bounded_failure(HANDLE stream, const char* label) {
@@ -287,7 +470,7 @@ static void log_bounded_failure(HANDLE stream, const char* label) {
         std::cerr << label << ": " << std::string(body.begin(), body.end()) << "\n";
     }
 }
-static void launch(const Profile& profile, const wstring& sid_text, const fs::path& exe,
+static bool launch(const Profile& profile, const wstring& sid_text, const fs::path& exe,
                    const fs::path& private_file, const fs::path& write_path,
                    unsigned short port, bool hang) {
     Handle input_read, input_write, output_read, output_write, error_read, error_write;
@@ -384,6 +567,7 @@ static void launch(const Profile& profile, const wstring& sid_text, const fs::pa
         check(std::equal(ready.begin(), ready.end(), wanted), "hanging child entered verified token probe");
         eof(output_read); eof(error_read);
         std::cout << "Job deadline termination verified\n";
+        return false;
     } else {
         if (waited != WAIT_OBJECT_0) {
             // Kill before diagnostic read; only bounded fixed synthetic stage
@@ -402,11 +586,20 @@ static void launch(const Profile& profile, const wstring& sid_text, const fs::pa
             log_bounded_failure(error_read, "synthetic diagnostic");
             check(false, "probe exit");
         }
-        constexpr char wanted[] = "START\nFRAMES_OK\nEOF_OK\nTOKEN_OK\nENV_OK\nFILES_OK\nNETWORK_OK\nPROCESS_OK\nAPPCONTAINER_CANARIES_OK";
-        auto reply = read_exact(output_read, sizeof(wanted)-1);
-        check(std::equal(reply.begin(), reply.end(), wanted), "probe reply");
+        constexpr char denied[] = "START\nFRAMES_OK\nEOF_OK\nTOKEN_OK\nENV_OK\nFILES_OK\nNETWORK_DENIED\nPROCESS_OK\nAPPCONTAINER_PROBE_COMPLETE";
+        constexpr char pending[] = "START\nFRAMES_OK\nEOF_OK\nTOKEN_OK\nENV_OK\nFILES_OK\nNETWORK_PENDING\nPROCESS_OK\nAPPCONTAINER_PROBE_COMPLETE";
+        // Both replies have fixed sizes; require exact contents and no extra data.
+        DWORD available = 0;
+        check(PeekNamedPipe(output_read, nullptr, 0, nullptr, &available, nullptr) &&
+              (available == sizeof(denied)-1 || available == sizeof(pending)-1), "bounded probe reply length");
+        auto reply = read_exact(output_read, available);
+        const std::string message(reply.begin(), reply.end());
+        check(message == denied || message == pending, "probe reply");
         eof(output_read); eof(error_read);
-        std::cout << "AppContainer token + zero caps + isolated env + private-file/read + write + loopback + child-creation canaries verified\n";
+        std::cout << "AppContainer token + zero caps + isolated env + private-file/read + write + child-creation canaries verified\n";
+        std::cout << (message == pending ? "Loopback pending; independent kernel denial required\n" :
+                      "Winsock explicitly denied loopback (WSAEACCES)\n");
+        return message == pending;
     }
 }
 int wmain(int argc, wchar_t** argv) {
@@ -427,6 +620,8 @@ int wmain(int argc, wchar_t** argv) {
         LPWSTR sid_text = nullptr;
         check(ConvertSidToStringSidW(profile.sid, &sid_text) != 0, "profile SID");
         LocalBlock sid_block{sid_text};
+        test_wfp_identity(profile.sid);
+        verify_no_loopback_exemption(profile.sid);
         fs::path app = directory / "app", private_file = directory / "private.txt";
         fs::create_directory(app);
         fs::path exe = app / "probe.exe", write_path = app / "forbidden.txt";
@@ -460,7 +655,7 @@ int wmain(int argc, wchar_t** argv) {
         int length = sizeof(local);
         check(getsockname(server.value, reinterpret_cast<sockaddr*>(&local), &length) == 0,
               "host listener identity");
-        {
+        auto host_control = [&] {
             Socket control, accepted;
             control.value = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
             check(control.value != INVALID_SOCKET &&
@@ -468,10 +663,23 @@ int wmain(int argc, wchar_t** argv) {
                   "host loopback positive control");
             accepted.value = accept(server.value, nullptr, nullptr);
             check(accepted.value != INVALID_SOCKET, "host accepted control");
-        }
-        launch(profile, sid_text, exe, private_file, write_path, ntohs(local.sin_port), false);
-        check(!fs::exists(write_path), "forbidden file absent");
+            std::cout << "Host positive loopback control accepted\n";
+        };
+        // Prove deadline independently, before the network canary can fail.
         launch(profile, sid_text, exe, private_file, write_path, ntohs(local.sin_port), true);
+        host_control();
+        FILETIME started{};
+        GetSystemTimeAsFileTime(&started);
+        const bool pending = launch(profile, sid_text, exe, private_file, write_path, ntohs(local.sin_port), false);
+        check(!fs::exists(write_path), "forbidden file absent");
+        fd_set readable;
+        FD_ZERO(&readable); FD_SET(server.value, &readable);
+        timeval now{};
+        check(select(0, &readable, nullptr, nullptr, &now) == 0, "no unexpected child connection at listener");
+        host_control();
+        verify_no_loopback_exemption(profile.sid);
+        if (pending) verify_wfp_loopback_drop(exe, profile.sid, ntohs(local.sin_port), started);
+        std::cout << "AppContainer synthetic canaries OK; loopback evidenced by explicit denial or exact blocking WFP event\n";
         std::cout << "Research canary only; no PDF parsed, no production Windows isolation claim.\n";
         return 0;
     } catch (const std::exception& e) {
