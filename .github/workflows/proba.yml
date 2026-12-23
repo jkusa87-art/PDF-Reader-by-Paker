@@ -2,7 +2,7 @@ name: Proba okna
 on: { push: { branches: ['proba-okna'] } }
 jobs:
   okno:
-    strategy: { fail-fast: false, matrix: { flags: ['7', '15', '3', '99'] } }
+    strategy: { fail-fast: false, matrix: { flags: ['A', 'B', 'C', 'D'] } }
     runs-on: windows-2022
     timeout-minutes: 12
     steps:
@@ -23,7 +23,18 @@ jobs:
           "@
           $r = [O]::Go([int]$env:FLAGS); Set-Content C:\wynik.txt ('0x{0:X8}' -f $r)
           '@
-          if ($env:FLAGS -eq '99') { Start-Process rundll32 'shell32.dll,OpenAs_RunDLL C:\proba.pdf' } else { Start-Process powershell '-sta -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\d.ps1' }
+          switch ($env:FLAGS) {
+            'A' { Start-Process C:\proba.pdf -Verb openas -EA Continue }
+            'B' { (New-Object -ComObject Shell.Application).Namespace('C:\').ParseName('proba.pdf').InvokeVerb('openas') }
+            'C' { Start-Process powershell '-sta -Command "(New-Object -ComObject Shell.Application).Namespace(''C:\'').ParseName(''proba.pdf'').InvokeVerb(''properties''); Start-Sleep 60"' }
+            'D' { Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IAAM { int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string id, [MarshalAs(UnmanagedType.LPWStr)] string args, int o, out uint pid); }
+          [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] class AAM {}
+          public static class Act { public static uint Go(string a) { uint p; ((IAAM)new AAM()).ActivateApplication("windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel", a, 0, out p); return p; } }
+          "@
+              [Act]::Go('page=SettingsPageAppsDefaults&target=SettingsPageAppsDefaultsFileExtensionView') }
+          }
           Start-Sleep 12
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
           function Shot($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($m); $g.CopyFromScreen(0,0,0,0,$m.Size); $s = New-Object Drawing.Bitmap $m, ([int]($b.Width*0.6)), ([int]($b.Height*0.6)); $ms = New-Object IO.MemoryStream; $s.Save($ms, [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "EKRAN $n $([Convert]::ToBase64String($ms.ToArray()))" }
@@ -33,8 +44,7 @@ jobs:
           public static class M { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e);
           public static void Click(int x,int y){ SetCursorPos(x,y); System.Threading.Thread.Sleep(200); mouse_event(2,0,0,0,UIntPtr.Zero); mouse_event(4,0,0,0,UIntPtr.Zero);} }
           "@
-          [M]::Click(457,392); Start-Sleep 2; Shot wybrane
-          [M]::Click(577,595); Start-Sleep 5; Shot po
+          Start-Sleep 3; Shot drugie
           if (Test-Path C:\wynik.txt) { "WYNIK " + (Get-Content C:\wynik.txt) } else { 'WYNIK brak' }
           "WYBOR " + (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice' -EA 0).ProgId
           "TOAST"; Get-Process PakerReader -EA 0 | Out-String
