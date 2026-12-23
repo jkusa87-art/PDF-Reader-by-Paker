@@ -1,0 +1,34 @@
+name: Proba okna
+on: { push: { branches: ['proba-okna'] } }
+jobs:
+  okno:
+    strategy: { fail-fast: false, matrix: { flags: ['7', '15', '11'] } }
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - shell: pwsh
+        env: { FLAGS: '${{ matrix.flags }}' }
+        run: |
+          Invoke-WebRequest https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Windows.exe -OutFile s.exe
+          Start-Process .\s.exe '/S' -Wait
+          & "C:\Program Files\PDF Reader by Paker\PakerReader.exe" --register
+          Start-Sleep 3
+          Set-Content C:\proba.pdf '%PDF-1.4'
+          Set-Content C:\d.ps1 @'
+          Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public static class O { [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct I { public string f; public string c; public int g; }
+          [DllImport("shell32.dll", CharSet=CharSet.Unicode)] public static extern int SHOpenWithDialog(IntPtr h, ref I i);
+          public static int Go(int g) { var i = new I { f = @"C:\proba.pdf", g = g }; return SHOpenWithDialog(IntPtr.Zero, ref i); } }
+          "@
+          $r = [O]::Go([int]$env:FLAGS); Set-Content C:\wynik.txt ('0x{0:X8}' -f $r)
+          '@
+          Start-Process powershell '-sta -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\d.ps1'
+          Start-Sleep 12
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+          function Shot($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($m); $g.CopyFromScreen(0,0,0,0,$m.Size); $s = New-Object Drawing.Bitmap $m, ([int]($b.Width*0.6)), ([int]($b.Height*0.6)); $ms = New-Object IO.MemoryStream; $s.Save($ms, [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "EKRAN $n $([Convert]::ToBase64String($ms.ToArray()))" }
+          Shot otwarte; Get-Process OpenWith -ErrorAction SilentlyContinue | Out-String | Write-Host
+          $root = [Windows.Automation.AutomationElement]::RootElement
+          $all = $root.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)
+          foreach ($e in $all) { try { if ($e.Current.Name -and $e.Current.ProcessId -in (Get-Process OpenWith -EA 0).Id) { Write-Host "UIA $($e.Current.ControlType.ProgrammaticName) | $($e.Current.Name) | $($e.Current.IsEnabled)" } } catch {} }
+          if (Test-Path C:\wynik.txt) { "WYNIK " + (Get-Content C:\wynik.txt) } else { 'WYNIK czeka na użytkownika' }
