@@ -588,3 +588,20 @@ body:not(.android) #moreMenu .only-android, body:not(.merge) #moreMenu .only-mer
 @media (max-width: 300px) { #moreMenu .overflow-save { display: flex !important; } body.no-doc #moreMenu .overflow-save { display: none !important; } }
 
 #confirmText { white-space: pre-line; }
+
+/* telefon trzymany bokiem: po lewej logo i przycisk, po prawej lista; nic nie jest ucinane */
+#welcome { align-items: safe center; }
+@media (max-height: 480px) and (min-width: 560px) {
+  #welcome { padding: 6px 16px; }
+  #welcome .card { width: min(920px, 100%); padding: 0; margin: auto; display: grid; grid-template-columns: 1fr; justify-items: center; align-content: center; }
+  #welcome .card:has(.features, #recentWrap:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 28px; }
+  #welcome .card > * { grid-column: 1; }
+  #welcome .logo { width: 72px; height: 72px; }
+  #welcome h1 { margin: 4px 0 0; font-size: 22px; } #welcome h1 small { font-size: 15px; }
+  #welcome .tag { margin: 2px 0 10px; }
+  #btnOpenBig { height: 42px; } .drop-hint { margin: 6px 0 0; }
+  #welcome .features { grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: stretch; margin: 0; grid-template-columns: 1fr; }
+  #welcome #recentWrap { grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: stretch; margin: 0; border: 0; padding: 0; min-width: 0; }
+  #welcome .card:has(#recentWrap:not([hidden])) .features { display: none; }
+  #welcome .links { grid-column: 1 / -1; margin-top: 6px; }
+}
