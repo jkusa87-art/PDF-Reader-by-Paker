@@ -24,6 +24,7 @@ internal static class Program
         }
         // drugi plik otwierany dwuklikiem trafia jako nowa karta do już otwartego okna
         if (file != null && SingleInstance.TrySend(file)) return;
+        PakerFolder.Init("Czytnik PDF", "PDF Reader", k => AppSettings.GetString(k, ""), AppSettings.SetString);
         var win = new ReaderWindow(file);
         SingleInstance.Listen(win.OpenFromOtherInstance);
         win.Run();
@@ -167,6 +168,7 @@ internal sealed class ReaderWindow
                 case "merge": Merge(m); break;
                 case "title": _win.SetTitle((string?)m["title"] ?? "PDF Reader by Paker"); break;
                 case "dirty": _dirty = (bool?)m["value"] ?? false; break;
+                case "pakerFolder": _ = SaveFolder(m); break;
                 case "link": Platform.OpenUrl((string)m["url"]!); break;
                 case "setDefault":
                     if (OperatingSystem.IsLinux()) _ = SetLinuxDefault();
@@ -290,7 +292,7 @@ internal sealed class ReaderWindow
         byte[] data = TakeBlob(m);
         string name = (string?)m["name"] ?? "plik";
         string ext = Path.GetExtension(name);
-        string suggested = Path.Combine(AppSettings.LastFolder, name);
+        string suggested = Path.Combine(PakerFolder.Ready(), name);
         var filters = string.IsNullOrEmpty(ext)
             ? new[] { (Lang.T("Wszystkie pliki"), new[] { "*.*" }) }
             : new[] { (ext.TrimStart('.').ToUpperInvariant(), new[] { "*" + ext }), (Lang.T("Wszystkie pliki"), new[] { "*.*" }) };
@@ -300,7 +302,6 @@ internal sealed class ReaderWindow
         try
         {
             await File.WriteAllBytesAsync(path, data);
-            AppSettings.LastFolder = Path.GetDirectoryName(path) ?? AppSettings.LastFolder;
             string done = path;
             _win.Invoke(() => Send(new JsonObject { ["event"] = "fileSaved", ["name"] = Path.GetFileName(done) }));
         }
@@ -365,6 +366,25 @@ internal sealed class ReaderWindow
         return ms.ToArray();
     }
 
+    /// <summary>Folder zapisu z okna ustawień: odczyt, zmiana, powrót do domyślnego i otwarcie.</summary>
+    private async Task SaveFolder(JsonObject m)
+    {
+        string act = (string?)m["act"] ?? "";
+        try
+        {
+            if (act == "pick")
+            {
+                var d = (await _win.ShowOpenFolderAsync(Lang.T("Zapisz plik"), PakerFolder.Ready(), false))?.FirstOrDefault();
+                if (!string.IsNullOrEmpty(d)) PakerFolder.Choose(d);
+            }
+            else if (act == "reset") PakerFolder.Choose("");
+            else if (act == "open") Platform.OpenFolder(PakerFolder.Ready());
+        }
+        catch (Exception ex) { _win.Invoke(() => Error(ex.Message)); }
+        string dir = PakerFolder.Current; bool standard = PakerFolder.IsStandard; int id = (int?)m["id"] ?? 0;
+        _win.Invoke(() => Send(new JsonObject { ["event"] = "pakerFolder", ["id"] = id, ["dir"] = dir, ["standard"] = standard }));
+    }
+
     private async Task Save(JsonObject m)
     {
         byte[] data = TakeBlob(m);
@@ -373,7 +393,7 @@ internal sealed class ReaderWindow
         bool saveAs = (bool?)m["saveAs"] ?? false;
         if (saveAs || string.IsNullOrEmpty(path))
         {
-            string dir = !string.IsNullOrEmpty(path) ? Path.GetDirectoryName(path)! : AppSettings.LastFolder;
+            string dir = !string.IsNullOrEmpty(path) ? Path.GetDirectoryName(path)! : PakerFolder.Ready();
             string suggested = Path.Combine(dir, name);
             path = await _win.ShowSaveFileAsync(Lang.T("Zapisz plik PDF"), suggested,
                 new[] { (Lang.T("Pliki PDF"), new[] { "*.pdf" }) });
@@ -391,7 +411,6 @@ internal sealed class ReaderWindow
             string tmp = final + ".paker-tmp";
             await File.WriteAllBytesAsync(tmp, data);
             File.Move(tmp, final, overwrite: true);
-            AppSettings.LastFolder = Path.GetDirectoryName(final) ?? AppSettings.LastFolder;
             Recent.Add(final);
             _win.Invoke(() =>
             {

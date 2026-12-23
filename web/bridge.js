@@ -113,3 +113,11 @@ async function fromBase64(b64) {
   const res = await fetch("data:application/octet-stream;base64," + b64);
   return new Uint8Array(await res.arrayBuffer());
 }
+
+/* Folder zapisu w oknie ustawień (rysuje go paker-theme.js). */
+if (transport.send && transport.kind !== "android") {
+  const wait = new Map();
+  let last = 0;
+  handlers.set("pakerFolder", m => { const ok = wait.get(m.id); wait.delete(m.id); if (ok) ok(m); });
+  window.pakerFolder = act => new Promise(ok => { wait.set(++last, ok); transport.send(JSON.stringify({ cmd: "pakerFolder", act, id: last })); });
+}

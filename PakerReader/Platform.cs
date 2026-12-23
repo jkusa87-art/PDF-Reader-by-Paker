@@ -10,6 +10,11 @@ namespace PakerReader;
 /// <summary>Rzeczy zależne od systemu: linki, skojarzenie z PDF, „Print to PDF by Paker”.</summary>
 internal static class Platform
 {
+    public static void OpenFolder(string dir)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true }); } catch { }
+    }
+
     public static void Start(string exe, string arg)
     {
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false };
@@ -196,6 +201,9 @@ internal static class AppSettings
         o[key] = value; Store(o);
         return true;
     }
+
+    public static string GetString(string key, string def) => (string?)Load()[key] ?? def;
+    public static void SetString(string key, string value) { var o = Load(); o[key] = value; Store(o); }
 
     public static string LastFolder
     {
