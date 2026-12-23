@@ -2,8 +2,8 @@ name: Proba okna
 on: { push: { branches: ['proba-okna'] } }
 jobs:
   okno:
-    strategy: { fail-fast: false, matrix: { flags: ['A', 'B', 'C', 'D'] } }
-    runs-on: windows-2022
+    strategy: { fail-fast: false, matrix: { flags: ['B'] } }
+    runs-on: windows-2025
     timeout-minutes: 12
     steps:
       - shell: pwsh
