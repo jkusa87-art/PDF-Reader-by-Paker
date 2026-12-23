@@ -188,6 +188,15 @@ internal static class AppSettings
         Store(o);
     }
 
+    /// <summary>True tylko za pierwszym razem dla danej wartości.</summary>
+    public static bool TakeOnce(string key, long value)
+    {
+        var o = Load();
+        if ((long?)o[key] == value) return false;
+        o[key] = value; Store(o);
+        return true;
+    }
+
     public static string LastFolder
     {
         get

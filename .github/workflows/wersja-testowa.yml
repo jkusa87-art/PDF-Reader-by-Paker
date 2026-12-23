@@ -100,6 +100,19 @@ jobs:
             PDFReader-${{ env.VERSION }}-Store.msix
           retention-days: 14
 
+  # „Ustaw jako domyślny”: podpowiedź i pytanie Windows w zainstalowanym programie (2022 = okienka Windows 10, 2025 = Windows 11)
+  domyslny:
+    needs: windows
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'PDFReader-Windows-test-*', path: p, merge-multiple: true }
+      - shell: pwsh
+        run: ./tests/okno-domyslny.ps1 -Setup (Get-ChildItem p -Recurse -Filter PakerReader-Setup-*.exe).FullName
+
   android:
     needs: qa
     runs-on: ubuntu-latest

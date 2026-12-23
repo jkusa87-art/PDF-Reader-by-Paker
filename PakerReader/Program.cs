@@ -170,7 +170,8 @@ internal sealed class ReaderWindow
                 case "link": Platform.OpenUrl((string)m["url"]!); break;
                 case "setDefault":
                     if (OperatingSystem.IsLinux()) _ = SetLinuxDefault();
-                    else Platform.OpenDefaultAppsSettings();
+                    else if (AppEnv.IsPackaged || !OperatingSystem.IsWindows()) Platform.OpenDefaultAppsSettings();
+                    else WindowsDefault.Ask(ok => _win.Invoke(() => Send(new JsonObject { ["event"] = "defaultResult", ["ok"] = ok })));
                     break;
                 case "closeConfirmed": _closeConfirmed = true; _win.Close(); break;
                 case "fullscreen": _win.SetFullScreen((bool?)m["value"] ?? false); break;
@@ -201,7 +202,8 @@ internal sealed class ReaderWindow
             ["platform"] = OperatingSystem.IsWindows() ? "windows" : "linux",
             ["version"] = Version,
             ["merge"] = Platform.PrintToPdfPath() != null,
-            ["canSetDefault"] = true,
+            ["canSetDefault"] = !(OperatingSystem.IsWindows() && !AppEnv.IsPackaged && WindowsDefault.IsDefault()),
+            ["askDefault"] = OperatingSystem.IsWindows() && !AppEnv.IsPackaged,
             ["recent"] = RecentJson(),
             ["repo"] = Updater.Repo,
             // wersję z Microsoft Store aktualizuje Sklep – bez własnego aktualizatora
@@ -218,7 +220,22 @@ internal sealed class ReaderWindow
         }
         foreach (var q in _queued) Open(q);
         _queued.Clear();
+        if (OperatingSystem.IsWindows() && !AppEnv.IsPackaged) _ = InstallerAsksDefault();
         if (autoUpdate && !AppEnv.IsPackaged) _ = Updater.CheckAsync(Send, manual: false);
+    }
+
+    /// <summary>Pole „Ustaw jako domyślny” na końcu instalacji: znacznik może pojawić się chwilę po uruchomieniu programu.</summary>
+    private async Task InstallerAsksDefault()
+    {
+        for (int i = 0; i < 8 && OperatingSystem.IsWindows(); i++)
+        {
+            if (WindowsDefault.AskedByInstaller())
+            {
+                if (!WindowsDefault.IsDefault()) _win.Invoke(() => Send(new JsonObject { ["event"] = "askDefault" }));
+                return;
+            }
+            await Task.Delay(1000);
+        }
     }
 
     private JsonArray RecentJson()
@@ -300,6 +317,12 @@ internal sealed class ReaderWindow
             Recent.Remove(path);
             SendRecent();
             Error(Path.GetFileName(path) + ": nie znaleziono pliku / file not found");
+            return;
+        }
+        // odpowiedź na pytanie Windows „czym otwierać PDF”: dokument jest tylko przykładem
+        if (OperatingSystem.IsWindows() && string.Equals(path, WindowsDefault.SamplePath, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!WindowsDefault.IsDefault()) Send(new JsonObject { ["event"] = "defaultMissed" });
             return;
         }
         Recent.Add(path);

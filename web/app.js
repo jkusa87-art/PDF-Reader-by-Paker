@@ -2274,7 +2274,8 @@ $("setLang").onchange = e => {
   host.send({ cmd: "settings", lang: getLang() });
   // silnik pdf.js wczytuje swoje teksty przy starcie – nowy język pokaże się w nim po ponownym otwarciu programu
 };
-$("setDefaultBtn").onclick = $("btnDefault").onclick = () => host.send({ cmd: "setDefault" });
+$("btnDefault").onclick = () => setDefaultApp();
+$("setDefaultBtn").onclick = () => { $("dlgSettings").close(); setDefaultApp(); };
 
 // ───────── przyciski paska ─────────
 $("btnOpen").onclick = $("btnOpenBig").onclick = openFileDialog;
@@ -2330,7 +2331,18 @@ window.addEventListener("keydown", e => {
 });
 
 // ───────── program-gospodarz ─────────
+/** Windows pyta sam, czym otwierać PDF; najpierw mówimy krótko, co w tym okienku kliknąć. */
+async function setDefaultApp(missed) {
+  if (hostInfo.askDefault) {
+    const go = await confirmBox(t("setDefault"), t(missed === true ? "defMissed" : "defHint"), [{ value: "cancel", label: t("cancel") }, { value: "ok", label: t("defNext"), primary: true }]);
+    if (go !== "ok") return;
+  }
+  host.send({ cmd: "setDefault" });
+}
+host.on("askDefault", () => setDefaultApp());
+host.on("defaultMissed", () => setDefaultApp(true));
 host.on("defaultResult", m => {
+  if (m.ok && hostInfo.platform === "windows") { hostInfo.canSetDefault = false; $("setDefaultBtn").hidden = $("btnDefault").hidden = true; }
   toast(t(m.ok ? "defaultSet" : "defaultFailed"), 5000);
 });
 host.on("uiScale", m => {

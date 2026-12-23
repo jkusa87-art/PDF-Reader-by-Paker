@@ -262,7 +262,14 @@ Function RunAsUser
 FunctionEnd
 
 Function SetDefault
-  ExecShell "open" "ms-settings:defaultapps?registeredAppMachine=PDF%20Reader%20by%20Paker"
+  ; program sam pokaże krótką podpowiedź i pytanie Windows (na koncie użytkownika, nie administratora)
+  FileOpen $0 "$INSTDIR\ustaw-domyslny.txt" w
+  FileWrite $0 "1"
+  FileClose $0
+  ${NSD_GetState} $mui.FinishPage.Run $0
+  ${If} $0 != ${BST_CHECKED}
+    Call RunAsUser
+  ${EndIf}
 FunctionEnd
 
 ; ekran końcowy: obraz skalowany do panelu (domyślnie MUI rozciąga go z niskiej rozdzielczości i jest rozmyty)
@@ -366,6 +373,7 @@ Section "Uninstall"
   ${Else}
     Delete "$INSTDIR\${EXE}"
     Delete "$INSTDIR\Odinstaluj.exe"
+    Delete "$INSTDIR\ustaw-domyslny.txt"
     RMDir "$INSTDIR"
   ${EndIf}
   DeleteRegKey HKLM "${UNINSTKEY}"

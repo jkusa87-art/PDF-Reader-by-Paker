@@ -586,3 +586,5 @@ body.no-doc #moreMenu .overflow-action, body.no-doc #moreMenu .overflow-save,
 body:not(.android) #moreMenu .only-android, body:not(.merge) #moreMenu .only-merge { display: none !important; }
 .overflow-save { display: none !important; }
 @media (max-width: 300px) { #moreMenu .overflow-save { display: flex !important; } body.no-doc #moreMenu .overflow-save { display: none !important; } }
+
+#confirmText { white-space: pre-line; }
