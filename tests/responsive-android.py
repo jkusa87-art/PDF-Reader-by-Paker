@@ -186,7 +186,7 @@ def main():
         assert ui.evaluate("innerWidth")<=360
         ui.wait("document.body.classList.contains('android')")
         check_layout(ui,"native welcome")
-        require_external(ui,"#btnOpen","Open")
+        require_external(ui,"#btnOpenBig","Open")
         ui.evaluate(OPEN_DOCUMENT)
         ui.wait("__reader.pdfViewer.pagesCount===12 && !!document.querySelector('#viewer .page canvas')")
         assert ui.evaluate("getComputedStyle(document.querySelector('#paker-ad')).display")!="none"

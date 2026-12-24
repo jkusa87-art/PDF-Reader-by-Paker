@@ -46,7 +46,7 @@ def main():
                 ui.wait("!!window.__reader")
                 ui.evaluate(f"PakerReader.receive({json.dumps({'event':'info','platform':platform,'merge':platform=='windows'})})")
                 check_layout(ui,platform+" welcome")
-                ui.tap("#btnOpen"); ui.wait("messages.some(m=>m.cmd==='open')")
+                ui.tap("#btnOpenBig"); ui.wait("messages.some(m=>m.cmd==='open')")
                 ui.evaluate(OPEN_DOCUMENT)
                 ui.wait("__reader.pdfViewer.pagesCount===12 && !document.querySelector('#loading').hidden===false")
                 ui.wait("document.querySelector('#viewer .page canvas')!==null")

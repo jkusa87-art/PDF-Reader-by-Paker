@@ -35,7 +35,8 @@ GEOMETRY = """(() => {
       if(!el.getAttribute('aria-label')) errors.push('missing accessibility name: '+el.id);
       for(const other of header.slice(i+1)) if(overlaps(bounds(el),bounds(other))) errors.push('overlap: '+el.id+' '+other.id);
     }
-    for(const id of ['#paker-settings','#btnMore','#btnOpen']) if(!visible($(id))) errors.push('missing '+id);
+    // na ekranie startowym otwiera duży przycisk, a w belce jest tylko nazwa programu
+    for(const id of ['#paker-settings','#btnMore',document.body.classList.contains('no-doc')?'#btnOpenBig':'#btnOpen']) if(!visible($(id))) errors.push('missing '+id);
     // w programie są tylko ustawienia: tryb i język wybiera się w ich oknie
     for(const id of ['#paker-lang','#paker-theme']) if(visible($(id))) errors.push('unexpected '+id);
     const ad=$('#paker-ad');
