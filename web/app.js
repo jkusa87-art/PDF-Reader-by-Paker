@@ -2476,7 +2476,7 @@ function renderRecent() {
     const li = document.createElement("li");
     li.innerHTML = `<button class="open"><span class="pdfbadge">PDF</span><span style="min-width:0"><span class="nm"></span><span class="pt"></span></span></button><button class="rm"><svg><use href="#i-close"/></svg></button>`;
     li.querySelector(".nm").textContent = r.name;
-    li.querySelector(".pt").textContent = r.path;
+    li.querySelector(".pt").textContent = /^content:/.test(r.path) ? "" : r.path; // adres techniczny Androida nic nie mówi
     li.querySelector(".open").onclick = () => host.send({ cmd: "openRecent", path: r.path });
     li.querySelector(".rm").onclick = () => host.send({ cmd: "removeRecent", path: r.path });
     ul.append(li);
