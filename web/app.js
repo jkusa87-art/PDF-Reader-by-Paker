@@ -1279,7 +1279,7 @@ function startPresentation() {
   if (currentTool !== "select") selectTool("select");
   hideCtx?.();
   toggleMenu(false);
-  body.classList.add("presenting");
+  body.classList.add("presenting"); document.documentElement.dataset.pilot = "off";
   setFullscreen(true);
   try { pdfViewer.scrollMode = 3; pdfViewer.spreadMode = 0; } catch {}
   const fit = () => { if (presenting) { pdfViewer.currentScaleValue = "page-fit"; pdfViewer.currentPageNumber = presenting.page; } };
@@ -1293,7 +1293,7 @@ function stopPresentation() {
   const p = presenting;
   if (!p) return;
   presenting = null;
-  body.classList.remove("presenting", "blank-black", "blank-white", "idle");
+  body.classList.remove("presenting", "blank-black", "blank-white", "idle"); delete document.documentElement.dataset.pilot;
   if (!p.wasFull) setFullscreen(false);
   const page = pdfViewer.currentPageNumber;
   try { pdfViewer.scrollMode = p.scroll; pdfViewer.spreadMode = p.spread; } catch {}
