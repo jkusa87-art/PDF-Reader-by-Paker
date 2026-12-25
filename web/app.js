@@ -167,6 +167,17 @@ function go(what) {
   if (what === "github") openLink("https://jkusa87-art.github.io/");
   else if (what === "feedback") openLink(feedbackUrl());
   else if (what === "checkUpdate") checkUpdate();
+  else if (what === "guide") howTo();
+}
+/** Instrukcja „Jak to działa”: wspólna dla strony i programu (pakersoft.com/pomoc). */
+function howTo() {
+  if (!navigator.onLine) return toast(t("howToNet"), 5000);
+  const g = pdfDoc ? 1 : 0;
+  const url = `https://pakersoft.com/pomoc/?app=pdf-reader&embed=1&g=${g}&lang=${getLang()}&theme=${document.documentElement.dataset.theme}`;
+  const dlg = document.createElement("dialog"), head = document.createElement("div"), h = document.createElement("h3"), x = document.createElement("button"), f = document.createElement("iframe");
+  dlg.className = "dlg guide"; head.className = "guide-head"; h.textContent = f.title = t("howTo"); f.src = url;
+  x.className = "icon"; x.title = t("close"); x.setAttribute("aria-label", t("close")); x.innerHTML = '<svg><use href="#i-close"/></svg>'; x.onclick = () => dlg.close();
+  head.append(h, x); dlg.append(head, f); dlg.addEventListener("close", () => dlg.remove()); body.append(dlg); dlg.showModal();
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-go]");
@@ -1877,7 +1888,12 @@ document.addEventListener("selectionchange", () => {
 });
 
 // notatka: kliknięcie na stronie przy narzędziu „Notatka”
-container.addEventListener("click", async e => {
+// (mouseup, nie click: po zakreślaniu pdf.js przestawia w trakcie kliknięcia warstwę zaznaczania i zdarzenie click nie przychodzi)
+let noteDown = null;
+container.addEventListener("mousedown", e => { noteDown = currentTool === "note" && e.button === 0 ? [e.clientX, e.clientY] : null; }, true);
+container.addEventListener("mouseup", async e => {
+  const from = noteDown; noteDown = null;
+  if (!from || Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) return;
   if (currentTool !== "note" || e.button !== 0 || e.target.closest(".pk-note")) return;
   const pageDiv = e.target.closest(".page");
   if (!pageDiv) return;
@@ -2217,6 +2233,7 @@ $("moreMenu").addEventListener("click", async e => {
     case "savedMarks": await showSavedMarks(); break;
     case "recovery": await recoveryPanel.show(); break;
     case "settings": showSettings(); break;
+    case "guide": howTo(); break;
     case "github": case "feedback": case "checkUpdate": go(act); break;
     case "about":
       $("aboutVersion").textContent = hostInfo.version ? t("version", { v: hostInfo.version }) : "";

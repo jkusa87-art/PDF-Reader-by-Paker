@@ -63,6 +63,7 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2.9-1.2 1.9M12 17.2v.1"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
     <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
@@ -214,6 +215,7 @@
     </div>
     <button id="btnDefault" class="link" hidden><svg><use href="#i-default"/></svg><span data-l="setDefault"></span></button>
     <div class="links">
+      <button class="link" data-go="guide"><svg><use href="#i-help"/></svg><span data-l="howTo"></span></button>
       <button class="link" data-go="feedback"><svg><use href="#i-chat"/></svg><span data-l="feedback"></span></button>
       <button class="link" data-go="github"><svg><use href="#i-github"/></svg><span>GitHub</span></button>
     </div>
@@ -257,6 +259,7 @@
   <button data-act="github"><svg><use href="#i-github"/></svg><span data-l="github"></span></button>
   <hr>
   <button data-act="recovery"><svg><use href="#i-save"/></svg><span data-l="recoveryTitle"></span></button>
+  <button data-act="guide"><svg><use href="#i-help"/></svg><span data-l="howTo"></span></button>
   <button data-act="settings"><svg><use href="#i-gear"/></svg><span data-l="settings"></span></button>
   <button data-act="about"><img src="img/logo.svg" alt=""><span data-l="about"></span></button>
 </div>

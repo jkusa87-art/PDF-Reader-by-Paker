@@ -554,6 +554,8 @@ public class MainActivity : Activity
         {
             var url = request?.Url?.ToString();
             if (url == null || url.StartsWith(Origin)) return false;
+            // instrukcja „Jak to działa” w ramce wewnątrz okna programu
+            if (request?.IsForMainFrame == false && url.StartsWith("https://pakersoft.com/")) return false;
             _a.OpenLink(url);
             return true;
         }

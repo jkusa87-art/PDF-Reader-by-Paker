@@ -618,3 +618,13 @@ body.no-doc #toolbar #docTitle { display: none; }
 #barBrand i { font-size: 12px; color: var(--muted); }
 /* na telefonie nie ma przeciągania plików do okna */
 @media (hover: none) and (pointer: coarse) { #welcome .drop-hint { display: none; } }
+
+/* instrukcja „Jak to działa” */
+dialog.guide[open]{display:flex;flex-direction:column;gap:6px;width:min(960px,calc(100vw - 24px));max-width:none;height:min(700px,calc(100dvh - 24px));max-height:none;padding:10px 12px;box-sizing:border-box}
+.guide-head{display:flex;align-items:center;justify-content:space-between;flex:none}.guide-head h3{margin:0}
+dialog.guide iframe{flex:1;min-height:0;width:100%;border:0}
+
+/* otwarty panel boczny: pasek narzędzi środkuje się nad stroną i nie zasłania zakładek panelu */
+@media (min-width: 901px) {
+  body:not(.vbar):has(#sidebar:not([hidden])) #tools, body:not(.vbar):has(#sidebar:not([hidden])) #toolOptions { left: calc(50% + 120px); max-width: calc(100vw - 260px); }
+}
