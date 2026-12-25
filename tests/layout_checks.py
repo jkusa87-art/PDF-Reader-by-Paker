@@ -151,6 +151,24 @@ def exercise_controls(ui, label, compact=True):
     ui.escape()
     print(f"{label}: navigation, zoom, search, sidebar, annotation & signature, Paker controls passed",flush=True)
 
+DIALOG_BUTTONS="""(()=>{const hidden=[];
+  for(const d of document.querySelectorAll('dialog.dlg')){
+    d.showModal();
+    for(const b of d.querySelectorAll('.buttons button')){
+      if(!b.offsetWidth)continue;
+      const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+      if(r.top<0||r.bottom>innerHeight||!b.contains(document.elementFromPoint(x,y)))hidden.push(d.id+':'+(b.value||b.id));
+    }
+    d.close();
+  }
+  return hidden})()"""
+
+def check_dialog_buttons(ui,label):
+    """Przyciski okienek mają być widoczne bez przewijania, także gdy klawiatura ekranowa zabiera większość okna."""
+    hidden=ui.evaluate(DIALOG_BUTTONS)
+    assert not hidden,(label,"dialog buttons outside the visible area",hidden)
+    print(f"{label}: dialog buttons visible",flush=True)
+
 def create_note(ui):
     ui.evaluate("__reader.pdfViewer.currentScaleValue='page-fit'; __reader.pdfViewer.currentPageNumber=1")
     ui.wait("!!document.querySelector('.page[data-page-number=\"1\"] canvas')")

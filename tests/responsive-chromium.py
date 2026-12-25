@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import threading
 from playwright.sync_api import sync_playwright
-from layout_checks import OPEN_DOCUMENT, MENU_BOUNDS, check_layout, run_languages, exercise_controls, create_note
+from layout_checks import OPEN_DOCUMENT, MENU_BOUNDS, check_layout, run_languages, exercise_controls, create_note, check_dialog_buttons
 
 class UI:
     def __init__(self,page,touch=False):
@@ -46,6 +46,13 @@ def main():
                 ui.wait("!!window.__reader")
                 ui.evaluate(f"PakerReader.receive({json.dumps({'event':'info','platform':platform,'merge':platform=='windows'})})")
                 check_layout(ui,platform+" welcome")
+                before=page.viewport_size
+                for w,h in ((360,330),(320,250),(780,190)):  # telefon z otwartą klawiaturą, pionowo i bokiem
+                    page.set_viewport_size({"width":w,"height":h})
+                    ui.wait(f"innerWidth==={w} && innerHeight==={h}")
+                    check_dialog_buttons(ui,f"{platform} {w}x{h}")
+                page.set_viewport_size(before)
+                ui.wait(f"innerWidth==={before['width']}")
                 ui.tap("#btnOpenBig"); ui.wait("messages.some(m=>m.cmd==='open')")
                 ui.evaluate(OPEN_DOCUMENT)
                 ui.wait("__reader.pdfViewer.pagesCount===12 && !document.querySelector('#loading').hidden===false")

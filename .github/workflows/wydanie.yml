@@ -132,13 +132,9 @@ jobs:
             echo
           } > release-body.md
           {
-            echo "Responsywny pasek: język/motyw/ustawienia, menu Więcej i osobne miejsce na nawigację oraz narzędzia adnotacji."
+            echo "Przyciski w okienkach (notatka, podpis, ustawienia, obracanie stron) są zawsze widoczne, także nad otwartą klawiaturą i na telefonie trzymanym bokiem."
             echo
-            echo "Responsive toolbar: language/theme/settings, More menu, and separate space for page navigation and annotation tools."
-            echo
-            echo "Trwały obrót wybranych stron PDF bez ochrony; chronione i podpisane dokumenty nie są przepisywane."
-            echo
-            echo "Persistent rotation of selected unprotected PDF pages; protected and signed documents are not rewritten."
+            echo "Dialog buttons (note, signature, settings, page rotation) always stay visible, also above the on-screen keyboard and in landscape on a phone."
             echo
           } >> release-body.md
 

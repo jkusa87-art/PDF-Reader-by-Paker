@@ -307,6 +307,16 @@ dialog input[type=password], dialog input[type=text], dialog select {
 .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .buttons button:not(.primary) { height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); cursor: pointer; }
 .buttons button.danger { background: var(--pdf-red) !important; color: #fff; border-color: var(--pdf-red) !important; }
+/* Przyciski okienka są zawsze widoczne, także nad klawiaturą ekranową; przewija się tylko treść nad nimi. */
+dialog.dlg:has(> form > .buttons:last-child) { padding-bottom: 0; }
+dialog.dlg > form > .buttons:last-child { position: sticky; bottom: 0; z-index: 2; margin: 6px -22px 0; padding: 10px 22px 16px; background: var(--surface); }
+#dlgNote #noteText { box-sizing: border-box; min-height: 0; height: clamp(44px, calc(100dvh - 172px), 136px); }
+@media (max-height: 420px) {
+  dialog.dlg { max-height: calc(100dvh - 10px); padding: 10px 16px 8px; }
+  dialog.dlg h3 { margin-bottom: 6px; font-size: 15px; }
+  dialog.dlg > form > .buttons:last-child { margin: 2px -16px 0; padding: 6px 16px 8px; }
+}
+@media (max-height: 240px) { #dlgNote h3 { display: none; } #dlgNote #noteText { height: clamp(40px, calc(100dvh - 128px), 136px); } #dlgNote .swatches { margin: 4px 0; } }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
 .field select { color: var(--text); }
 #propsTable { width: 100%; border-collapse: collapse; font-size: 13px; }
