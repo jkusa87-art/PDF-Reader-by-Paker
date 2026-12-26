@@ -15,7 +15,7 @@
 
   <Properties>
     <DisplayName>PDF Reader by Paker</DisplayName>
-    <PublisherDisplayName>Jacek Kusa</PublisherDisplayName>
+    <PublisherDisplayName>PakerSoft.com</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>Free PDF reader – read, search, print, fill in forms, annotate and sign.</Description>
   </Properties>
