@@ -1,0 +1,109 @@
+name: Verify and repair Store publisher name
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/store-publisher-name-hotfix.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: store-publisher-name-repair
+  cancel-in-progress: false
+jobs:
+  repack:
+    if: github.repository == 'jkusa87-art/PDF-Reader-by-Paker' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      PACKAGE_PREFIX: 'PDFReader'
+      EXPECTED_IDENTITY: 'JacekKusa.PDFReaderbyPaker'
+      EXPECTED_PUBLISHER: 'CN=40E89852-A1EC-4C78-9613-D5CF88CF9602'
+    steps:
+      - name: Discover and verify latest stable release MSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.draft -or $release.prerelease -or $release.tag_name -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'No stable release' }
+          $tag = $release.tag_name
+          $version = $tag.Substring(1)
+          $source = "$env:PACKAGE_PREFIX-$version-Store.msix"
+          $asset = @($release.assets | Where-Object { $_.name -ceq $source })
+          if ($asset.Count -ne 1 -or $asset[0].digest -cnotmatch '^sha256:[0-9a-f]{64}$') { throw 'Expected release MSIX or digest missing' }
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$source"
+          if ($asset[0].browser_download_url -cne $url -or $asset[0].size -gt 536870912) { throw 'Invalid release asset' }
+          Invoke-WebRequest $url -OutFile original.msix
+          $actual = (Get-FileHash original.msix -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -cne $asset[0].digest.Substring(7) -or (Get-Item original.msix).Length -ne $asset[0].size) { throw 'Original release digest mismatch' }
+          "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "OUTPUT_NAME=$env:PACKAGE_PREFIX-$version-Store-PakerSoft.msix" >> $env:GITHUB_ENV
+          Write-Host "ORIGINAL $tag $source $actual"
+      - name: Check identity and repack using Windows SDK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
+          if (-not $sdk) { throw 'MakeAppx unavailable' }
+          & $sdk.FullName unpack /p original.msix /d layout /o
+          if ($LASTEXITCODE -ne 0) { throw 'Unpack failed' }
+          $manifest = Get-Content layout\AppxManifest.xml -Raw
+          [xml]$doc = $manifest
+          $id = $doc.SelectSingleNode("/*[local-name()='Package']/*[local-name()='Identity']")
+          if ($id.Name -ne $env:EXPECTED_IDENTITY -or $id.Publisher -ne $env:EXPECTED_PUBLISHER -or $id.Version -ne "$env:VERSION.0" -or $id.ProcessorArchitecture -ne 'x64') { throw 'Unexpected Store package identity, version or architecture' }
+          $old = $doc.SelectSingleNode("/*[local-name()='Package']/*[local-name()='Properties']/*[local-name()='PublisherDisplayName']").InnerText
+          if ($old -ceq 'PakerSoft.com') {
+            Copy-Item original.msix $env:OUTPUT_NAME
+          } else {
+            if ($old -cne 'Jacek Kusa' -or [regex]::Matches($manifest, '<PublisherDisplayName>Jacek Kusa</PublisherDisplayName>').Count -ne 1) { throw 'Unexpected publisher display name' }
+            $manifest.Replace('<PublisherDisplayName>Jacek Kusa</PublisherDisplayName>', '<PublisherDisplayName>PakerSoft.com</PublisherDisplayName>') | Set-Content -Encoding utf8 -NoNewline layout\AppxManifest.xml
+            foreach ($reserved in @('AppxBlockMap.xml','AppxSignature.p7x','[Content_Types].xml')) {
+              if (Test-Path -LiteralPath "layout\$reserved") { Remove-Item -LiteralPath "layout\$reserved" }
+            }
+            & $sdk.FullName pack /d layout /p $env:OUTPUT_NAME /o
+            if ($LASTEXITCODE -ne 0) { throw 'Pack failed' }
+          }
+      - name: Verify identical payload and manifest semantics
+        shell: python
+        run: |
+          import hashlib, os, zipfile, xml.etree.ElementTree as ET
+          from pathlib import Path
+          old, new = 'original.msix', os.environ['OUTPUT_NAME']
+          metadata = {'AppxBlockMap.xml','AppxSignature.p7x','[Content_Types].xml','AppxManifest.xml'}
+          with zipfile.ZipFile(old) as a, zipfile.ZipFile(new) as b:
+              assert a.testzip() is None and b.testzip() is None
+              assert set(a.namelist())-metadata == set(b.namelist())-metadata
+              for name in set(a.namelist())-metadata:
+                  assert hashlib.sha256(a.read(name)).digest() == hashlib.sha256(b.read(name)).digest(), name
+              x,y = (ET.fromstring(z.read('AppxManifest.xml')) for z in (a,b))
+              p = x.find('{*}Properties/{*}PublisherDisplayName')
+              q = y.find('{*}Properties/{*}PublisherDisplayName')
+              assert p.text in ('Jacek Kusa','PakerSoft.com') and q.text == 'PakerSoft.com'
+              p.text = q.text
+              assert ET.tostring(x) == ET.tostring(y)
+              ident=y.find('{*}Identity')
+              assert ident.get('Name') == os.environ['EXPECTED_IDENTITY']
+              assert ident.get('Publisher') == os.environ['EXPECTED_PUBLISHER']
+              assert ident.get('Version') == os.environ['VERSION']+'.0'
+              assert ident.get('ProcessorArchitecture') == 'x64'
+              assert 'AppxBlockMap.xml' in b.namelist()
+          digest = hashlib.sha256(Path(new).read_bytes()).hexdigest()
+          Path(new+'.sha256').write_text(digest+'  '+new+'\n', encoding='ascii')
+          print('VERIFIED_PACKAGE '+new+' '+digest)
+      - name: Upload verified MSIX as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-store-msix
+          path: |
+            ${{ env.OUTPUT_NAME }}
+            ${{ env.OUTPUT_NAME }}.sha256
+          if-no-files-found: error
+      - name: Attach verified package without replacing release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" "$OUTPUT_NAME" "$OUTPUT_NAME.sha256" --repo "$GITHUB_REPOSITORY"
