@@ -2548,3 +2548,5 @@ function setBarPos(pos) {
 $("btnBarPos").onclick = () => setBarPos(settings.barPos === "right" ? "top" : "right");
 $("setBarPos").onchange = e => setBarPos(e.target.value);
 applyBarPos();
+/* Okno programu: menu pod prawym przyciskiem (Wklej) tylko w polach tekstowych. */
+if (window.external && window.external.sendMessage) window.addEventListener('contextmenu', (e) => { const t = e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable="true"]'))) e.preventDefault(); });

@@ -62,7 +62,7 @@ internal sealed class ReaderWindow
             .SetMinSize(420, 360)
             .Center()
             .SetMaximized(size.max)
-            .SetContextMenuEnabled(false)
+            .SetContextMenuEnabled(true)
             .SetDevToolsEnabled(Environment.GetEnvironmentVariable("PAKER_DEVTOOLS") == "1")
             .SetTemporaryFilesPath(AppSettings.WebDataDir)
             .SetIconFile(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "pakerreader.ico" : "pakerreader.png"))
