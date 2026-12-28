@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PakerReader</RootNamespace>
     <AssemblyName>PakerReader</AssemblyName>
-    <Version>0.11.29</Version>
+    <Version>0.11.30</Version>
     <Product>PDF Reader by Paker</Product>
     <Company>Paker</Company>
     <Description>PDF Reader by Paker – darmowy czytnik PDF</Description>
@@ -20,10 +20,17 @@
     <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/PDF-Reader-by-Paker</UpdateRepo>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
+  <!-- Wydanie 32-bitowe dla starszych Windows (dotnet publish -r win-x86 -p:Win7=true): .NET 6 to ostatni, który działa na Windows 7 i 8.1 -->
+  <PropertyGroup Condition="'$(Win7)' == 'true'">
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <DefineConstants>$(DefineConstants);WIN7</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="UpdateRepo" Value="$(UpdateRepo)" />
   </ItemGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(Win7)' != 'true'">
     <PackageReference Include="Photino.NET" Version="4.0.16" />
   </ItemGroup>
   <ItemGroup>

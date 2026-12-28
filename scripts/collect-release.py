@@ -14,7 +14,7 @@ def expected(app, tag):
     title = app.title()
     prefix = "PDF" + title
     names = {
-        f"Paker{title}-Setup-{v}.exe", f"{prefix}-Windows.exe",
+        f"Paker{title}-Setup-{v}.exe", f"{prefix}-Windows.exe", f"{prefix}-Windows7.exe",
         f"{prefix}-{v}-przenosny.zip", f"{prefix}-{v}-Store.msix",
         f"{prefix}-{v}.apk", f"{prefix}-Android.apk",
         f"{prefix}-{v}-linux-x64.tar.gz", f"{prefix}-{v}-x86_64.AppImage",

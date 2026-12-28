@@ -89,6 +89,28 @@ jobs:
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
           & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\pakerreader.nsi
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      # Osobne wydanie 32-bitowe dla starszych Windows: .NET 6 i okno Electron 22. Wersja testowa: maszyny z Windows 7 tu nie ma.
+      - name: Wydanie dla starszych Windows
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          npm_config_arch: ia32
+        run: |
+          dotnet publish PakerReader/PakerReader.csproj -c Release -r win-x86 -o publish7 -p:Win7=true -p:Version=$env:VERSION -p:UpdateRepo=${{ github.repository }}
+          if ($LASTEXITCODE -ne 0) { throw 'publish' }
+          New-Item -ItemType Directory -Force e22 | Out-Null
+          Push-Location e22; npm init -y | Out-Null; npm install --no-audit --no-fund electron@22.3.27; Pop-Location
+          Copy-Item -Recurse e22\node_modules\electron\dist publish7\okno
+          Rename-Item publish7\okno\electron.exe PakerOkno.exe
+          Remove-Item publish7\okno\resources\default_app.asar
+          Copy-Item -Recurse okno publish7\okno\resources\app
+          Get-ChildItem publish7 -Filter *.pdb -Recurse | Remove-Item
+          node tests/win7-pliki.cjs publish7
+          if ($LASTEXITCODE -ne 0) { throw 'pliki' }
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=$env:VERSION /DLEGACY /DSRCDIR=..\publish7 installer\pakerreader.nsi
+          if ($LASTEXITCODE -ne 0) { throw 'makensis' }
+          Copy-Item installer\PDFReader-Windows7.exe .
+          ./tests/win7-instalacja.ps1 -Setup PDFReader-Windows7.exe -Regular PDFReader-Windows.exe -Key PakerReader -Exe PakerReader.exe -Folder 'PDF Reader by Paker' -Version $env:VERSION -Window PakerOkno
 
       - name: Wersja przenośna (ZIP)
         run: |

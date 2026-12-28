@@ -30,7 +30,11 @@ internal static class Updater
 
     private static HttpClient Client(TimeSpan timeout)
     {
-        var c = new HttpClient { Timeout = timeout };
+        var c = new HttpClient(new HttpClientHandler {
+#if WIN7 // Windows 7 zna TLS 1.2, ale sam go nie wybiera
+            SslProtocols = System.Security.Authentication.SslProtocols.Tls12,
+#endif
+            }) { Timeout = timeout };
         c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PakerReader", ReaderWindow.Version));
         return c;
     }
@@ -79,8 +83,12 @@ internal static class Updater
 
     private static Asset? AssetFor(Release r, string kind) => kind switch
     {
+#if WIN7
+        "windows" => r.Assets.FirstOrDefault(a => a.Name.Equals("PDFReader-Windows7.exe", StringComparison.OrdinalIgnoreCase)),
+#else
         "windows" => r.Assets.FirstOrDefault(a => a.Name.Equals("PDFReader-Windows.exe", StringComparison.OrdinalIgnoreCase))
                      ?? r.Assets.FirstOrDefault(a => a.Name.StartsWith("PakerReader-Setup-") && a.Name.EndsWith(".exe")),
+#endif
         "appimage" => r.Assets.FirstOrDefault(a => a.Name == "PDFReader-Linux.AppImage")
                       ?? r.Assets.FirstOrDefault(a => a.Name.EndsWith("-x86_64.AppImage")),
         "deb" => r.Assets.FirstOrDefault(a => a.Name.EndsWith("_amd64.deb")),
@@ -176,7 +184,7 @@ internal static class Updater
             if (asset.Sha256 != null)
             {
                 await using var fs = File.OpenRead(file);
-                if (!Convert.ToHexString(await SHA256.HashDataAsync(fs)).Equals(asset.Sha256, StringComparison.OrdinalIgnoreCase))
+                if (!Convert.ToHexString(await SHA256.Create().ComputeHashAsync(fs)).Equals(asset.Sha256, StringComparison.OrdinalIgnoreCase))
                     throw new IOException(Lang.T("Suma kontrolna się nie zgadza – plik jest uszkodzony."));
             }
 
@@ -191,7 +199,9 @@ internal static class Updater
                     string target = Environment.GetEnvironmentVariable("APPIMAGE")!;
                     string tmp = target + ".new";
                     File.Copy(file, tmp, true);
+#if !WIN7
                     File.SetUnixFileMode(tmp, File.GetUnixFileMode(target) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+#endif
                     File.Move(tmp, target, true);
                     Process.Start(new ProcessStartInfo(target) { UseShellExecute = false });
                     return true;

@@ -18,9 +18,13 @@ internal sealed class RecoveryFiles
     private void EnsureDirectory()
     {
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(_root);
+#if !WIN7
         else Directory.CreateDirectory(_root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+#endif
         if ((File.GetAttributes(_root) & FileAttributes.ReparsePoint) != 0) throw new IOException("recoveryUnavailable");
+#if !WIN7
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(_root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+#endif
     }
     private FileStream Lock()
     {
@@ -37,7 +41,9 @@ internal sealed class RecoveryFiles
     private static FileStream CreatePrivate(string path)
     {
         var o = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+#if !WIN7
         if (!OperatingSystem.IsWindows()) o.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+#endif
         return new FileStream(path, o);
     }
     private static string ValidId(string id)
@@ -128,7 +134,7 @@ internal sealed class RecoveryFiles
         using var f = Read(PathFor(id));
         var meta = Header(f, id);
         byte[] bytes = new byte[(int)f.Length - (int)f.Position];
-        f.ReadExactly(bytes);
+        for (int have = 0; have < bytes.Length;) { int n = f.Read(bytes, have, bytes.Length - have); if (n == 0) throw new EndOfStreamException(); have += n; }
         return (meta, bytes);
     }
     public void Remove(string id)

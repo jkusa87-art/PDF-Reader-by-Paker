@@ -25,6 +25,7 @@ Always the latest version. Free, no account needed.
 | System | File |
 |---|---|
 | **Windows 10 and 11** | [`PDFReader-Windows.exe`](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Windows.exe) |
+| **Windows 7, 8.1 and 32-bit computers (test version)** | [`PDFReader-Windows7.exe`](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Windows7.exe) |
 | **Android** | [`PDFReader-Android.apk`](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Android.apk) |
 | **Linux** | [`PDFReader-Linux.AppImage`](https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Linux.AppImage) |
 
