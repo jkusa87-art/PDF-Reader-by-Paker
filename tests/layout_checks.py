@@ -51,7 +51,15 @@ GEOMETRY = """(() => {
         const view=bounds($('#viewerContainer'));
         if(view.h<28) errors.push('viewer has no reading space');
         if(overlaps(view,bounds(dock))) errors.push('dock covers document');
-      }else if(!bar.contains(nav)){errors.push('desktop navigation not in header')}
+      }else{
+        if(!bar.contains(nav)) errors.push('desktop navigation not in header');
+        // narzędzia: w belce za „Drukuj”, w wąskim oknie w osobnym rzędzie, na życzenie z prawej – nigdy nad dokumentem
+        const side=document.body.classList.contains('vbar');
+        if(!side && !bar.contains(tools) && bar.nextElementSibling!==tools) errors.push('tools not in header');
+        if(!side && overlaps(bounds(tools),bounds($('#viewerContainer')))) errors.push('tools cover document');
+        if(bar.contains(tools) && visible($('#docTitle'))) errors.push('file name next to tools');
+        for(const el of tools.querySelectorAll('button')) if(!side && visible(el) && !within(bounds(el),bounds(tools))) errors.push('clipped tool '+(el.dataset.tool||el.id));
+      }
       if(nav.scrollWidth>nav.clientWidth+1) errors.push('navigation overflow');
       for(const el of nav.querySelectorAll('button,input,select')){
         if(!within(bounds(el),bounds(nav))) errors.push('clipped nav '+el.id);

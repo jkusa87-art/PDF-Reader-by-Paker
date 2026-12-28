@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import threading
 from playwright.sync_api import sync_playwright
-from layout_checks import OPEN_DOCUMENT, MENU_BOUNDS, check_layout, run_languages, exercise_controls, create_note, check_dialog_buttons
+from layout_checks import OPEN_DOCUMENT, MENU_BOUNDS, check_layout, run_languages, exercise_controls, create_note, check_dialog_buttons, set_language_theme
 
 class UI:
     def __init__(self,page,touch=False):
@@ -74,6 +74,14 @@ def main():
                         ui.evaluate(f"document.documentElement.style.setProperty('--ui-scale','{zoom}')")
                         run_languages(ui,f"{platform} {w}x{h} text {zoom}")
                     ui.evaluate("document.documentElement.style.setProperty('--ui-scale','1')")
+                    if platform!="android" and w>=1280:
+                        set_language_theme(ui,"pl","light")
+                        assert ui.evaluate("document.querySelector('#toolbar').contains(document.querySelector('#tools'))"),(w,"tools should fit in the header")
+                    if platform!="android" and w==1366:
+                        ui.tap("#btnBarPos"); ui.wait("document.body.classList.contains('vbar') && document.querySelector('#readerDock').contains(document.querySelector('#tools'))")
+                        check_layout(ui,platform+" tools on the right")
+                        ui.tap("#btnBarPos"); ui.wait("document.querySelector('#toolbar').contains(document.querySelector('#tools'))")
+                        check_layout(ui,platform+" tools back in the header")
                     if platform=="android" and w<=560:
                         for action,cmd in (("btnPrint","print"),("btnShare","share")):
                             ui.tap("#btnMore"); ui.tap(f"[data-proxy={action}]")

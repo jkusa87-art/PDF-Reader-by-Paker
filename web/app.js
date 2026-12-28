@@ -2123,14 +2123,56 @@ compactHeader.addEventListener("change", placeNavigation);
 placeNavigation();
 // Above the compact breakpoint, translated action labels are optional; icons
 // and SDK buttons are never allowed to extend outside the actual header.
+// The annotation tools live in the header right after open/save/print. When the
+// window is too narrow they lose their captions first, then get their own low row.
+// On Android the file name has no window title bar, so tools always use the row.
+const toolsHome = $("tools").previousElementSibling;
+function placeTools(where) {
+  const tools = $("tools"), before = where === "inline" ? $("docTitle") : where === "row" ? $("toolbar") : toolsHome;
+  if (before.nextElementSibling !== tools) {
+    const focus = tools.contains(document.activeElement) ? document.activeElement : null;
+    before.after(tools);
+    focus?.focus({ preventScroll: true });
+  }
+  body.classList.toggle("tools-inline", where === "inline");
+  body.classList.toggle("tools-row", where === "row");
+}
+const fullWidth = el => { const s = getComputedStyle(el); return s.display === "none" ? 0 : el.offsetWidth + parseFloat(s.marginLeft) + parseFloat(s.marginRight); };
+const toolsWidth = () => [...$("tools").children].reduce((sum, el) => sum + (fullWidth(el) ? fullWidth(el) + 2 : 0), 12);
+const toolsTooTall = () => [...document.querySelectorAll("#tools button.tool")].some(b => b.scrollHeight > b.clientHeight + 1);
+function headerRoom() {
+  const bar = $("toolbar"), s = getComputedStyle(bar), gap = parseFloat(s.columnGap) || 0;
+  let room = bar.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+  for (const el of bar.children) if (el.id !== "docTitle" && el.id !== "tools" && fullWidth(el)) room -= fullWidth(el) + gap;
+  return room;
+}
 function fitHeader() {
   const toolbar = $("toolbar");
   toolbar.classList.remove("hide-labels");
+  body.classList.remove("tools-icons");
+  if (compactHeader.matches || settings.barPos === "right" || body.classList.contains("no-doc")) placeTools("dock");
+  else {
+    // sizes of the buttons are the same in the header and in the row, so measure without moving them back and forth
+    if (!body.classList.contains("tools-inline") && !body.classList.contains("tools-row")) placeTools("row");
+    const fits = () => !toolsTooTall() && toolsWidth() <= headerRoom();
+    let inline = !body.classList.contains("android");
+    if (inline && !fits()) {
+      toolbar.classList.add("hide-labels");
+      if (!fits()) { body.classList.add("tools-icons"); inline = fits(); }
+    }
+    if (!inline) {
+      toolbar.classList.remove("hide-labels");
+      body.classList.remove("tools-icons");
+      placeTools("row");
+      body.classList.toggle("tools-icons", toolsTooTall() || $("tools").scrollWidth > $("tools").clientWidth + 1 || !body.classList.contains("android"));
+    } else placeTools("inline");
+  }
   if (toolbar.scrollWidth > toolbar.clientWidth + 1) toolbar.classList.add("hide-labels");
 }
 const headerObserver = new ResizeObserver(fitHeader);
 headerObserver.observe($("toolbar"));
-for (const item of $("toolbar").children) if (item.id !== "docTitle") headerObserver.observe(item);
+for (const item of $("toolbar").children) if (item.id !== "docTitle" && item.id !== "tools") headerObserver.observe(item);
+for (const item of document.querySelectorAll("#tools button.tool span")) headerObserver.observe(item);
 fitHeader();
 
 
@@ -2534,6 +2576,7 @@ function applyBarPos() {
   b.title = t(b.dataset.t);
   b.setAttribute("aria-label", b.title);
   b.querySelector("use").setAttribute("href", right ? "#i-dock-top" : "#i-dock-right");
+  fitHeader();
   dispatchEvent(new Event("resize"));
   try {
     const v = pdfViewer?.pagesCount ? pdfViewer.currentScaleValue : null;

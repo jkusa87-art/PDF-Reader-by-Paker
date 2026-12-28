@@ -140,7 +140,7 @@ button.tool.active { background: var(--accent); color: var(--accent-ink); }
 #toolOptions {
   position: fixed;
   left: 50%; transform: translateX(-50%);
-  top: calc(var(--bar-h) + env(safe-area-inset-top) + var(--tabs-h, 0px) + 72px);
+  top: calc(var(--bar-h) + env(safe-area-inset-top) + var(--tools-h, 0px) + var(--tabs-h, 0px) + 10px);
   z-index: 14;
   display: flex; align-items: center; gap: 14px;
   padding: 6px 12px;
@@ -205,7 +205,7 @@ main { flex: 1; display: flex; min-height: 0; position: relative; }
   font-size: 14px;
   overflow: auto;
   outline: none;
-  padding-top: 70px;
+  padding-top: 0;
 }
 #sidebar:not([hidden]) ~ #viewerContainer { left: 240px; }
 .pdfViewer .page { box-shadow: 0 2px 10px rgba(0,0,0,.22); border: 0 !important; margin: 10px auto 18px !important; }
@@ -452,7 +452,7 @@ body.store .needs-updater { display: none !important; }
 
 /* pasek szukania otwarty – narzędzia niżej */
 body.finding #tools { top: calc(var(--bar-h) + env(safe-area-inset-top) + var(--tabs-h, 0px) + 56px); }
-body.finding #toolOptions { top: calc(var(--bar-h) + env(safe-area-inset-top) + var(--tabs-h, 0px) + 118px); }
+body.finding #toolOptions { top: calc(var(--bar-h) + env(safe-area-inset-top) + var(--tools-h, 0px) + var(--tabs-h, 0px) + 56px); }
 @media (max-width: 900px) {
   body.finding #tools { top: auto; }
   body.finding #toolOptions { top: auto; }
@@ -553,6 +553,24 @@ body.blank-white::after { background: #fff; }
 #snapRect { position: fixed; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); pointer-events: none; }
 #snapHint { position: fixed; top: calc(var(--bar-h) + 14px); left: 50%; transform: translateX(-50%); background: #2a2f3a; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; pointer-events: none; box-shadow: var(--shadow); }
 
+/* ── narzędzia w górnym pasku, zaraz za „Otwórz, Zapisz, Drukuj” (szerokość mierzy fitHeader w app.js) ── */
+@media (min-width: 901px) {
+  body.tools-inline #tools, body.tools-row #tools {
+    position: static; transform: none; z-index: auto; max-width: none; height: 46px;
+    padding: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--surface); overflow: hidden;
+  }
+  body.tools-inline #tools { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
+  body.tools-inline #tools::before { content: ""; flex: none; width: 1px; height: 22px; margin: 0 6px 0 2px; background: var(--border); }
+  /* nazwa pliku zostaje na belce okna */
+  body.tools-inline #docTitle { display: none; }
+  body.tools-inline button.tool, body.tools-row button.tool { height: 42px; }
+  /* za wąskie okno na jeden pasek: osobny niski rząd zaraz pod nim */
+  body.tools-row { --tools-h: 41px; }
+  body.tools-row #tools { flex: none; height: 41px; width: 100%; justify-content: center; border-bottom: 1px solid var(--border); }
+  body.tools-icons #tools button.tool { height: 36px; min-width: 36px; width: 36px; padding: 0; }
+  body.tools-icons #tools button.tool span { display: none; }
+}
+
 /* ── pasek narzędzi z prawej strony (przełącznik na końcu paska + ustawienia) ── */
 #btnBarPos { min-width: 38px; }
 @media (max-width: 900px) { #btnBarPos, #barPosSep, #barPosField { display: none !important; } }
@@ -634,7 +652,7 @@ dialog.guide[open]{display:flex;flex-direction:column;gap:6px;width:min(960px,ca
 .guide-head{display:flex;align-items:center;justify-content:space-between;flex:none}.guide-head h3{margin:0}
 dialog.guide iframe{flex:1;min-height:0;width:100%;border:0}
 
-/* otwarty panel boczny: pasek narzędzi środkuje się nad stroną i nie zasłania zakładek panelu */
+/* otwarty panel boczny: ustawienia narzędzia środkują się nad stroną i nie zasłania zakładek panelu */
 @media (min-width: 901px) {
-  body:not(.vbar):has(#sidebar:not([hidden])) #tools, body:not(.vbar):has(#sidebar:not([hidden])) #toolOptions { left: calc(50% + 120px); max-width: calc(100vw - 260px); }
+  body:not(.vbar):has(#sidebar:not([hidden])) #toolOptions { left: calc(50% + 120px); max-width: calc(100vw - 260px); }
 }

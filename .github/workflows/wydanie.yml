@@ -139,6 +139,10 @@ jobs:
             echo
           } > release-body.md
           {
+            echo "Narzędzia (Zaznacz, Rączka, Zakreśl i pozostałe) są teraz w górnym pasku, zaraz za Otwórz, Zapisz i Drukuj, i nie zasłaniają dokumentu. Nadal można je przenieść na prawą stronę."
+            echo
+            echo "The tools (Select, Hand, Highlight and the rest) are now in the top bar, right after Open, Save and Print, and no longer cover the document. You can still move them to the right side."
+            echo
             echo "Windows 10: program uruchamia się także na komputerach bez składnika Microsoft Edge WebView2. Wcześniej okno pokazywało się na chwilę i znikało; teraz instalator sam dodaje brakujący składnik."
             echo
             echo "Windows 10: the program now starts on computers without the Microsoft Edge WebView2 component. Previously the window appeared briefly and vanished; the installer now adds the missing component."
