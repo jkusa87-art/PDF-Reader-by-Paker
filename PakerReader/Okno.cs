@@ -151,4 +151,11 @@ internal sealed class PhotinoWindow
         try { _loop.CompleteAdding(); } catch (ObjectDisposedException) { }
     }
 }
+
+/// <summary>Metody z .NET 8, których nie ma .NET 6.</summary>
+internal static class StarszeNet
+{
+    public static JsonNode DeepClone(this JsonNode node) => JsonNode.Parse(node.ToJsonString())!;
+    public static Task<string> ReadToEndAsync(this TextReader reader, CancellationToken ct) => reader.ReadToEndAsync().WaitAsync(ct);
+}
 #endif

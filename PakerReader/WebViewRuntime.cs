@@ -80,7 +80,12 @@ internal static class WebViewRuntime
     /// <summary>Instalator Microsoftu (ok. 2 MB) z folderu tymczasowego; sam pokazuje postęp i nie wymaga administratora.</summary>
     private static void Install()
     {
-        string dir = Directory.CreateTempSubdirectory("PakerReader-webview2-").FullName;
+        string dir =
+#if WIN7
+            Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "PakerReader-webview2-" + Guid.NewGuid().ToString("N"))).FullName;
+#else
+            Directory.CreateTempSubdirectory("PakerReader-webview2-").FullName;
+#endif
         try
         {
             string file = Path.Combine(dir, "MicrosoftEdgeWebview2Setup.exe");
