@@ -357,16 +357,20 @@ Section "Program" SecMain
   ; skojarzenie z plikami PDF (Otwórz za pomocą / Aplikacje domyślne)
   WriteRegStr HKLM "Software\Classes\${PROGID}" "" "$(T_TYPE)"
   WriteRegStr HKLM "Software\Classes\${PROGID}" "FriendlyTypeName" "$(T_TYPE)"
-  WriteRegStr HKLM "Software\Classes\${PROGID}\DefaultIcon" "" '"$INSTDIR\pdffile.ico"'
+  WriteRegStr HKLM "Software\Classes\${PROGID}\DefaultIcon" "" "$INSTDIR\pdffile.ico"
   WriteRegStr HKLM "Software\Classes\${PROGID}\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
   WriteRegNone HKLM "Software\Classes\.pdf\OpenWithProgids" "${PROGID}"
   WriteRegStr HKLM "Software\Classes\Applications\${EXE}" "FriendlyAppName" "${APPNAME}"
+  ; ikona w pytaniu Windows „Jak chcesz otworzyć ten plik?”
+  WriteRegStr HKLM "Software\Classes\Applications\${EXE}\DefaultIcon" "" "$INSTDIR\pakerreader.ico"
+  WriteRegStr HKLM "Software\Classes\${PROGID}\Application" "ApplicationName" "${APPNAME}"
+  WriteRegStr HKLM "Software\Classes\${PROGID}\Application" "ApplicationIcon" "$INSTDIR\pakerreader.ico"
   WriteRegStr HKLM "Software\Classes\Applications\${EXE}\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
   WriteRegStr HKLM "Software\Classes\Applications\${EXE}\SupportedTypes" ".pdf" ""
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}" "" "$INSTDIR\${EXE}"
   WriteRegStr HKLM "Software\Paker\PDFReader\Capabilities" "ApplicationName" "${APPNAME}"
   WriteRegStr HKLM "Software\Paker\PDFReader\Capabilities" "ApplicationDescription" "$(M_SHORTCUT)"
-  WriteRegStr HKLM "Software\Paker\PDFReader\Capabilities" "ApplicationIcon" '"$INSTDIR\${EXE}",0'
+  WriteRegStr HKLM "Software\Paker\PDFReader\Capabilities" "ApplicationIcon" "$INSTDIR\pakerreader.ico"
   WriteRegStr HKLM "Software\Paker\PDFReader\Capabilities\FileAssociations" ".pdf" "${PROGID}"
   WriteRegStr HKLM "Software\RegisteredApplications" "${APPNAME}" "Software\Paker\PDFReader\Capabilities"
 
@@ -385,6 +389,10 @@ Section "Program" SecMain
   WriteRegDWORD HKLM "${UNINSTKEY}" "EstimatedSize" "$0"
 
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+
+  ; Windows zapamiętuje ikony, także te, których raz nie udało się wczytać (np. w trakcie aktualizacji)
+  System::Call 'shell32::SHChangeNotify(i 0x00002000, i 0x1005, w "$INSTDIR\${EXE}", p 0)'
+  nsExec::Exec '"$SYSDIR\ie4uinit.exe" -show'
 
   Call WebViewInstall
 SectionEnd

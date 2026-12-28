@@ -88,19 +88,24 @@ internal static class Platform
         if (!OperatingSystem.IsWindows()) return;
         string exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "PakerReader.exe");
         const string prog = "PakerReader.PDF";
+        // ikona w pytaniu Windows „Jak chcesz otworzyć ten plik?”: osobny plik i ścieżka bez cudzysłowów
+        string appIcon = Path.Combine(AppContext.BaseDirectory, "pakerreader.ico");
+        if (!File.Exists(appIcon)) appIcon = exe + ",0";
         using var cls = Registry.CurrentUser.CreateSubKey(@"Software\Classes");
         using (var p = cls.CreateSubKey(prog))
         {
             p.SetValue("", "PDF");
             p.SetValue("FriendlyTypeName", "Dokument PDF");
             string fileIcon = Path.Combine(AppContext.BaseDirectory, "pdffile.ico");
-            using (var ic = p.CreateSubKey("DefaultIcon")) ic.SetValue("", File.Exists(fileIcon) ? $"\"{fileIcon}\"" : $"\"{exe}\",0");
+            using (var ap = p.CreateSubKey("Application")) { ap.SetValue("ApplicationName", "PDF Reader by Paker"); ap.SetValue("ApplicationIcon", appIcon); }
+            using (var ic = p.CreateSubKey("DefaultIcon")) ic.SetValue("", File.Exists(fileIcon) ? fileIcon : exe + ",0");
             using (var c = p.CreateSubKey(@"shell\open\command")) c.SetValue("", $"\"{exe}\" \"%1\"");
         }
         using (var e = cls.CreateSubKey(@".pdf\OpenWithProgids")) e.SetValue(prog, Array.Empty<byte>(), RegistryValueKind.None);
         using (var a = cls.CreateSubKey(@"Applications\PakerReader.exe"))
         {
             a.SetValue("FriendlyAppName", "PDF Reader by Paker");
+            using (var ic = a.CreateSubKey("DefaultIcon")) ic.SetValue("", appIcon);
             using (var c = a.CreateSubKey(@"shell\open\command")) c.SetValue("", $"\"{exe}\" \"%1\"");
             using (var st = a.CreateSubKey("SupportedTypes")) st.SetValue(".pdf", "");
         }
@@ -109,7 +114,7 @@ internal static class Platform
         {
             cap.SetValue("ApplicationName", "PDF Reader by Paker");
             cap.SetValue("ApplicationDescription", "Darmowy czytnik PDF / Free PDF reader");
-            cap.SetValue("ApplicationIcon", $"\"{exe}\",0");
+            cap.SetValue("ApplicationIcon", appIcon);
             using var fa = cap.CreateSubKey("FileAssociations");
             fa.SetValue(".pdf", prog);
         }
