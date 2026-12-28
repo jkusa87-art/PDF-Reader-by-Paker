@@ -24,6 +24,8 @@ internal static class Program
         }
         // drugi plik otwierany dwuklikiem trafia jako nowa karta do już otwartego okna
         if (file != null && SingleInstance.TrySend(file)) return;
+        // Windows 10 bez składnika WebView2: najpierw go doinstaluj (inaczej okno znika zaraz po otwarciu)
+        if (OperatingSystem.IsWindows() && !WebViewRuntime.Ensure()) return;
         PakerFolder.Init("Czytnik PDF", "PDF Reader", k => AppSettings.GetString(k, ""), AppSettings.SetString);
         var win = new ReaderWindow(file);
         SingleInstance.Listen(win.OpenFromOtherInstance);

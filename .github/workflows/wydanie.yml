@@ -99,6 +99,13 @@ jobs:
           & $kit.FullName pack /d $layout /p "PDFReader-${{ env.VERSION }}-Store.msix" /o
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Instalator składnika WebView2 (Microsoft)
+        run: |
+          $f = "installer\MicrosoftEdgeWebview2Setup.exe"
+          Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $f
+          $s = Get-AuthenticodeSignature $f
+          if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "Zły podpis instalatora WebView2: $($s.Status)" }
+
       - name: Instalator (NSIS)
         run: |
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
@@ -132,9 +139,9 @@ jobs:
             echo
           } > release-body.md
           {
-            echo "Przyciski w okienkach (notatka, podpis, ustawienia, obracanie stron) są zawsze widoczne, także nad otwartą klawiaturą i na telefonie trzymanym bokiem."
+            echo "Windows 10: program uruchamia się także na komputerach bez składnika Microsoft Edge WebView2. Wcześniej okno pokazywało się na chwilę i znikało; teraz instalator sam dodaje brakujący składnik."
             echo
-            echo "Dialog buttons (note, signature, settings, page rotation) always stay visible, also above the on-screen keyboard and in landscape on a phone."
+            echo "Windows 10: the program now starts on computers without the Microsoft Edge WebView2 component. Previously the window appeared briefly and vanished; the installer now adds the missing component."
             echo
           } >> release-body.md
 
