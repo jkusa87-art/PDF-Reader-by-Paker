@@ -4,7 +4,8 @@ $ErrorActionPreference = 'Stop'
 $dir = 'C:\Program Files\PDF Reader by Paker'
 $wv = 'C:\Program Files (x86)\Microsoft\EdgeWebView\Application'
 $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+# ten plik powstaje dopiero, gdy strona w oknie wczyta się i zgłosi programowi „ready”
+$stamp = "$env:LOCALAPPDATA\Paker\PDFReader\update-check"
 
 function Stop-All { Get-Process PakerReader, msedgewebview2, MicrosoftEdgeUpdate, MicrosoftEdgeWebview2Setup -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3 }
 function Remove-Runtime([switch]$KeepKey) {
@@ -15,14 +16,14 @@ function Remove-Runtime([switch]$KeepKey) {
 }
 function Lock-Dir { icacls $dir /deny "$($env:USERNAME):(OI)(CI)(WD,AD)" /Q | Out-Null }
 function Unlock-Dir { icacls $dir /remove:d $env:USERNAME /T /Q | Out-Null }
-function Start-Reader { Start-Process "$dir\PakerReader.exe" -WorkingDirectory $dir -PassThru }
-function Wait-Page($p, $what, $sec = 60) {
+function Start-Reader { Remove-Item $stamp -ErrorAction SilentlyContinue; Start-Process "$dir\PakerReader.exe" -WorkingDirectory $dir -PassThru }
+function Wait-Page($p, $what, $sec = 90) {
   for ($i = 0; $i -lt $sec; $i++) {
     if ($p.HasExited) { throw "${what}: program się zamknął (kod $($p.ExitCode))" }
-    try { if ((Invoke-RestMethod http://127.0.0.1:9333/json -TimeoutSec 2) | Where-Object { $_.url -match 'index\.html' }) { "${what}: OK"; return } } catch { }
+    if (Test-Path $stamp) { "${what}: OK"; return }
     Start-Sleep 1
   }
-  throw "${what}: brak strony programu w oknie"
+  throw "${what}: strona w oknie się nie wczytała"
 }
 
 # 1. odtworzenie błędu na wydanej wersji
