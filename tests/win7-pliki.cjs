@@ -4,6 +4,8 @@
 const fs = require('fs'), path = require('path');
 const NEW = new Set(['WaitOnAddress', 'WakeByAddressSingle', 'WakeByAddressAll', 'GetSystemTimePreciseAsFileTime', 'CreateFile2', 'SetProcessMitigationPolicy', 'GetProcessMitigationPolicy', 'GetPackageFamilyName', 'GetCurrentPackageFullName', 'SetThreadDescription', 'GetThreadDescription', 'PrefetchVirtualMemory', 'GetOverlappedResultEx', 'DiscardVirtualMemory', 'VirtualAlloc2', 'MapViewOfFile3', 'GetDpiForWindow', 'GetDpiForSystem', 'SetProcessDpiAwarenessContext', 'GetPointerInfo', 'ProcessPrng', 'CreatePseudoConsole']);
 const DLL = /^(api-ms-win-core-(synch-l1-2|path|winrt|file-l2-1-[1-9]|processthreads-l1-1-[2-9]|sysinfo-l1-2)|bcryptprimitives|combase|shcore|d3d12)/i;
+/* biblioteki Microsoftu, które .NET 6 dokłada właśnie dla Windows starszych niż 10 (Universal CRT) */
+const UCRT = /^(api-ms-win-|ucrtbase\.dll$)/i;
 function check(f) {
   const b = fs.readFileSync(f), pe = b.readUInt32LE(0x3c), bad = []; if (b.toString('latin1', pe, pe + 2) !== 'PE') return ['to nie jest program'];
   if (b.readUInt16LE(pe + 4) !== 0x14c) bad.push('nie jest 32-bitowy');
@@ -18,6 +20,6 @@ function check(f) {
   return bad;
 }
 const root = path.resolve(process.argv[2]); let count = 0, wrong = 0;
-(function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (/\.(exe|dll|node)$/i.test(e.name)) { count++; const r = check(f); if (r.length) { wrong++; console.error(path.relative(root, f) + ': ' + r.join(', ')); } } } })(root);
+(function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (/\.(exe|dll|node)$/i.test(e.name) && !UCRT.test(e.name)) { count++; const r = check(f); if (r.length) { wrong++; console.error(path.relative(root, f) + ': ' + r.join(', ')); } } } })(root);
 if (!count || wrong) { console.error(count ? 'Pliki nie dla Windows 7: ' + wrong : 'Brak plików'); process.exit(1); }
 console.log('32 bity i Windows 7: ' + count + ' plików OK');
