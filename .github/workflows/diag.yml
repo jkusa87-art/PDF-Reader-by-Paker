@@ -1,0 +1,14 @@
+name: Diag WebView2
+on: { push: { branches: ['diag-*'] } }
+permissions: { contents: read, actions: read }
+jobs:
+  d:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          gh run download 52344676912 -n PDFReader-Windows-test-0.11.27 -D p
+          ./tests/diag.ps1 -Setup (Get-ChildItem p -Recurse -Filter PakerReader-Setup-*.exe).FullName
