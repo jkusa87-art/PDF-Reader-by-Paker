@@ -13,7 +13,8 @@ async function wait(f, what, ms = 60000) { for (const end = Date.now() + ms; ;) 
 fs.cpSync(from, app, { recursive: true });
 // strona dostaje pilota: wykonuje polecenia z pliku i odsyła wynik do ustawień programu
 fs.appendFileSync(path.join(app, "web", "app.js"), `
-{ const me = Math.random().toString(36).slice(2); let last = ""; const out = o => host.send({ cmd: "pref", key: "wynik-" + me, value: JSON.stringify(o) }); setTimeout(() => out({ n: 0 }), 1500);
+{ const me = Math.random().toString(36).slice(2); let last = "", res = null; const send = () => { if (res) host.send({ cmd: "pref", key: "wynik-" + me, value: JSON.stringify(res) }); }, out = o => { res = o; send(); }; setTimeout(() => out({ n: 0 }), 1500);
+  setInterval(send, 900); // Windows gubi zapis, gdy test akurat czyta plik albo pisze drugie okno
   setInterval(async () => { try { const s = await (await fetch("krok.json?" + Math.random())).json(); if (String(s.n) === last || (s.for && s.for !== me)) return; last = String(s.n);
     try { out({ n: s.n, v: await eval("(async()=>{" + s.js + "})()") }); } catch (e) { out({ n: s.n, e: String(e) }); } } catch {} }, 150); }`);
 fs.mkdirSync(asks); fs.mkdirSync(home, { recursive: true });
