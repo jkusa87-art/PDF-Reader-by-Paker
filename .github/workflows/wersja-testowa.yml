@@ -95,6 +95,7 @@ jobs:
           node tests/wznowienie.mjs publish
           if ($LASTEXITCODE -ne 0) { throw 'wznowienie' }
           ./tests/aktualizacja.ps1 -Setup "installer\PakerReader-Setup-$env:VERSION.exe" -Key PakerReader -Exe PakerReader.exe -Title PDFReader
+          ./tests/wznowienie.ps1 -Setup "installer\PakerReader-Setup-$env:VERSION.exe" -Exe "$env:ProgramFiles\PDF Reader by Paker\PakerReader.exe" -Odinstaluj
       # Osobne wydanie 32-bitowe dla starszych Windows: .NET 6 i okno Electron 22. Wersja testowa: maszyny z Windows 7 tu nie ma.
       - name: Wydanie dla starszych Windows
         shell: pwsh
