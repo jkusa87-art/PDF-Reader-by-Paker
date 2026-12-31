@@ -7,7 +7,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 
 const NAME = "PakerReader", from = path.resolve(process.argv[2]), win = process.platform === "win32";
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "paker-wznow-")), app = path.join(tmp, "app"), asks = path.join(tmp, "prosby"), home = win ? path.join(process.env.LOCALAPPDATA, "Paker", "PDFReader") : path.join(tmp, "dane"), exe = path.join(app, NAME + (win ? ".exe" : ""));
+const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "paker-wznow-"))), app = path.join(tmp, "app"), asks = path.join(tmp, "prosby"), home = win ? path.join(process.env.LOCALAPPDATA, "Paker", "PDFReader") : path.join(tmp, "dane"), exe = path.join(app, NAME + (win ? ".exe" : ""));
 const sleep = n => new Promise(r => setTimeout(r, n));
 async function wait(f, what, ms = 60000) { for (const end = Date.now() + ms; ;) { let r; try { r = await f(); } catch { r = null; } if (r) return r; if (Date.now() > end) throw new Error("czas minął: " + what); await sleep(100); } }
 fs.cpSync(from, app, { recursive: true });
