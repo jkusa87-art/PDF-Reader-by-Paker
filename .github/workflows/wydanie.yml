@@ -111,6 +111,12 @@ jobs:
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
           & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\pakerreader.nsi
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Aktualizacja otwartego programu (zapis pracy i powrót)
+        shell: pwsh
+        run: |
+          node tests/wznowienie.mjs publish
+          if ($LASTEXITCODE -ne 0) { throw 'wznowienie' }
+          ./tests/aktualizacja.ps1 -Setup "installer\PakerReader-Setup-$env:VERSION.exe" -Key PakerReader -Exe PakerReader.exe -Title PDFReader
       # Osobne wydanie 32-bitowe dla starszych Windows: .NET 6 i okno Electron 22. Wersja testowa: maszyny z Windows 7 tu nie ma.
       - name: Wydanie dla starszych Windows
         shell: pwsh
@@ -162,9 +168,9 @@ jobs:
             echo
           } > release-body.md
           {
-            echo "Nowość: osobny plik PDFReader-Windows7.exe dla starszych komputerów – 32-bitowy, od Windows 7 (wersja testowa). Nie był sprawdzony na prawdziwym Windows 7. Korzysta ze starszego silnika bez nowych poprawek bezpieczeństwa, więc na Windows 10 i 11 (64 bity) wybierz zwykły plik."
+            echo "Aktualizacja przy otwartym programie: niezapisane zmiany zapisują się same, program się zamyka, a po aktualizacji otwiera się z tymi samymi dokumentami. Oryginalne pliki nie są ruszane. Gdy otwarte jest okienko z pytaniem albo trwa zapis, program zostaje otwarty i aktualizacja czeka. Działa też znowu kopia awaryjna dokumentu, jeśli masz ją włączoną."
             echo
-            echo "New: a separate PDFReader-Windows7.exe for older computers – 32-bit, from Windows 7 (test version). It has not been checked on a real Windows 7. It uses an older engine without new security fixes, so on 64-bit Windows 10 and 11 choose the regular file."
+            echo "Updating while the program is open: unsaved changes are kept, the program closes by itself and opens with the same documents after the update. Your original files are not touched. If a dialog is open or a file is being saved, the program stays open and the update waits. The optional recovery copy also works again."
             echo
           } >> release-body.md
 

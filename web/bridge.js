@@ -51,14 +51,20 @@ export const host = {
     return true;
   },
 
-  /** Wysyła plik (Uint8Array) w kawałkach, a potem polecenie z polem blob. */
-  async sendWithBlob(msg, bytes) {
+  /** Wysyła plik (Uint8Array) w kawałkach i zwraca jego identyfikator. */
+  async sendBlob(bytes) {
     const id = "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     for (let off = 0; off < bytes.length; off += CHUNK) {
       const data = await toBase64(bytes.subarray(off, Math.min(off + CHUNK, bytes.length)));
       this.send({ cmd: "blobChunk", id, data });
     }
     if (bytes.length === 0) this.send({ cmd: "blobChunk", id, data: "" });
+    return id;
+  },
+
+  /** Wysyła plik w kawałkach, a potem polecenie z polem blob. */
+  async sendWithBlob(msg, bytes) {
+    const id = await this.sendBlob(bytes);
     return this.send({ ...msg, blob: id, size: bytes.length });
   },
 };

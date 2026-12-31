@@ -42,6 +42,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !endif
 !include "nsDialogs.nsh"
 !include "skroty.nsh"
+!include "wznowienie.nsh"
 
 !define MUI_ICON "pakerreader.ico"
 !define MUI_UNICON "pakerreader.ico"
@@ -357,6 +358,7 @@ Section "Program" SecMain
   SectionIn RO
   SetShellVarContext all
   ; zamknij działającą wersję (aktualizacja)
+  !insertmacro PakerZapiszPrace "PakerReader"
   nsExec::Exec 'taskkill /im ${EXE} /f'
   Sleep 400
   ; folder instalacji zawsze kończy się na „PDF Reader by Paker” – odinstalowanie nie usunie cudzych plików

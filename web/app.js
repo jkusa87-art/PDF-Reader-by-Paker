@@ -144,6 +144,7 @@ let tabs = [];            // { id, name, path, data, dirty, pos, password }
 let activeTab = null;
 let tabSeq = 0;
 let switching = false;
+let restoring = 0;           // wracają karty sprzed aktualizacji
 let customMarksAllowed = false;
 let markups = [];         // podkreślenia, przekreślenia i notatki bieżącego dokumentu (jeszcze nie w pliku)
 let pendingPos = null;    // położenie do odtworzenia po przełączeniu karty
@@ -258,7 +259,7 @@ const DOC_OPTS = {
 
 /** Otwiera plik: w nowej karcie (replace – w miejscu bieżącego dokumentu). */
 async function openData({ name, path = "", data, replace = false, recovered = false }) {
-  while (recoveryRunning) await new Promise(r => setTimeout(r, 50));
+  while (recoveryRunning || restoring) await new Promise(r => setTimeout(r, 50));
   if (saving) return;
   // kilka plików naraz – po kolei
   for (let i = 0; switching && i < 200; i++) await new Promise(r => setTimeout(r, 50));
@@ -358,6 +359,7 @@ async function stashActive() {
   return true;
 }
 function currentPos() {
+  if (pendingPos) return pendingPos; // karta jeszcze nie zdążyła wrócić na swoje miejsce
   return { page: pdfViewer.currentPageNumber, scale: pdfViewer.currentScaleValue, rotation: pdfViewer.pagesRotation, top: container.scrollTop, left: container.scrollLeft };
 }
 
@@ -2485,6 +2487,65 @@ host.on("load", async m => {
     }
   }
 });
+/* Aktualizacja otwartego programu (Wznowienie.cs): oddaj karty z niezapisanymi zmianami (null = teraz nie można zamknąć) i otwórz je ponownie po uruchomieniu. */
+async function keepWork() {
+  if (saving || switching || restoring || recoveryRunning || document.querySelector("dialog[open]")) return null;
+  const docs = [];
+  let active = 0;
+  if (!tabs.length) return { docs, active };
+  if (pdfDoc) commitEdits();
+  saving = true; body.inert = true;
+  try {
+    for (const tb of tabs) {
+      const on = tb === activeTab, d = on ? dirty : !!tb.dirty;
+      const o = { name: on ? doc.name : tb.name, path: on ? doc.path : tb.path, dirty: d, pos: on ? currentPos() : tb.pos, recoveryId: tb.recoveryId, recoveryStored: !!tb.recoveryStored, recovered: !!tb.recovered };
+      if (d || !o.path) {
+        const bytes = on && d ? await documentBytes() : on ? doc.data : tb.data;
+        if (!bytes?.length) return null;
+        o.blob = await host.sendBlob(bytes);
+      }
+      if (on) active = docs.length;
+      docs.push(o);
+    }
+    rememberPosition();
+    return { docs, active };
+  } finally { saving = false; body.inert = false; }
+}
+host.on("wznowZapisz", async () => {
+  let state = null;
+  try { state = await keepWork(); } catch (e) { console.error(e); }
+  host.send({ cmd: "wznowStan", state });
+});
+let restoreQueue = Promise.resolve();
+host.on("wznow", m => {
+  restoring++;
+  restoreQueue = restoreQueue.then(() => restoreWork(m)).catch(e => { console.error(e); toast(t("openFailed"), 5000); }).finally(() => { restoring--; body.classList.remove("starting"); });
+});
+async function restoreWork(m) {
+  const done = i => host.send({ cmd: "wznowGotowe", n: m.n, doc: i });
+  const fresh = [];
+  for (const [i, d] of m.docs.entries()) {
+    if (!d.url || (!d.dirty && d.path && tabs.some(x => x.path === d.path))) { done(i); continue; } // pliku już nie ma albo jest otwarty
+    const res = await fetch(d.url);
+    if (!res.ok) throw new Error(res.status);
+    fresh.push({ i, tab: { id: ++tabSeq, name: d.name, path: d.path || "", data: new Uint8Array(await res.arrayBuffer()), dirty: !!d.dirty, recovered: !!d.recovered, recoveryId: d.recoveryId || newRecoveryId(), recoveryStored: !!d.recoveryStored, pos: d.pos || null } });
+  }
+  if (!fresh.length) return;
+  const prev = activeTab;
+  if (pdfDoc && prev && !(await stashActive())) throw new Error("stash");
+  tabs.push(...fresh.map(x => x.tab));
+  const order = [...fresh].sort((a, b) => (b.i === m.active) - (a.i === m.active));
+  let ok = false;
+  for (const x of order) {
+    activeTab = x.tab;
+    if ((ok = await loadDoc(x.tab))) break;
+    tabs.splice(tabs.indexOf(x.tab), 1); // np. bez hasła: kopia czeka na następne uruchomienie
+  }
+  if (!ok) { activeTab = prev; if (prev) await loadDoc(prev); else showNoDoc(); }
+  for (const x of fresh) if (tabs.includes(x.tab)) done(x.i);
+  renderTabs();
+  syncHostDirty();
+}
 host.on("requestClose", async () => {
   if (await confirmAll()) { rememberPosition(); host.send({ cmd: "closeConfirmed" }); }
 });

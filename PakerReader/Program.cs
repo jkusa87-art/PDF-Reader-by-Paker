@@ -74,6 +74,7 @@ internal sealed class ReaderWindow
     {
         _win.Load(_server.BaseUrl + "index.html" + (_startFile != null ? "?open=1" : ""));
         _win.WaitForClose();
+        Wznowienie.Stop();
         _server.Dispose();
     }
 
@@ -128,6 +129,64 @@ internal sealed class ReaderWindow
         Send(response);
     }
 
+    // ───────── aktualizacja otwartego programu (Wznowienie.cs) ─────────
+    private TaskCompletionSource<bool>? _saving;
+    private string? _savedDir;
+    private readonly List<(string dir, JsonArray docs)> _restoring = new();
+
+    private Task<bool> SaveWork()
+    {
+        var done = _saving = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _win.Invoke(() => Send(new JsonObject { ["event"] = "wznowZapisz" }));
+        return done.Task;
+    }
+
+    private void WorkState(JsonObject m)
+    {
+        var done = _saving; _saving = null;
+        try
+        {
+            if (m["state"] is not JsonObject state) { done?.TrySetResult(false); return; }
+            if (done == null) return; // odpowiedź po czasie
+            if (state["docs"]!.AsArray().Count > 0)
+                _savedDir = Wznowienie.Write(state.DeepClone().AsObject(), id => TakeBlob(new JsonObject { ["blob"] = id }));
+            done.TrySetResult(true);
+        }
+        catch { done?.TrySetResult(false); }
+    }
+
+    private void CloseForUpdate()
+    {
+        _closeConfirmed = true;
+        _win.Invoke(() => _win.Close());
+        // otwarte okno systemowe (np. wybór pliku) potrafi zatrzymać zamykanie; praca jest już zapisana
+        _ = Task.Run(async () => { await Task.Delay(4000); Wznowienie.Stop(); Environment.Exit(0); });
+    }
+
+    /// <summary>Oddaje stronie dokumenty zapamiętane przed aktualizacją. Kopia znika dopiero, gdy strona potwierdzi otwarcie.</summary>
+    private void Restore((string dir, JsonObject state) kept)
+    {
+        var docs = kept.state["docs"]!.AsArray();
+        int n = _restoring.Count;
+        _restoring.Add((kept.dir, docs));
+        var list = new JsonArray();
+        foreach (var d in docs)
+        {
+            var o = d!.DeepClone().AsObject();
+            string file = (string?)o["file"] is { } f ? Path.Combine(kept.dir, Path.GetFileName(f)) : (string?)o["path"] ?? "";
+            o["url"] = File.Exists(file) ? _server.RegisterDocument(file) : null;
+            list.Add(o);
+        }
+        Send(new JsonObject { ["event"] = "wznow", ["n"] = n, ["docs"] = list, ["active"] = (int?)kept.state["active"] ?? 0 });
+    }
+
+    private void Restored(int n, int doc)
+    {
+        var (dir, docs) = _restoring[n];
+        docs[doc] = null;
+        if (docs.All(d => d == null)) Wznowienie.Remove(dir);
+    }
+
     private void Send(JsonObject msg) => _win.SendWebMessage(msg.ToJsonString());
 
     private void Error(string message) => Send(new JsonObject { ["event"] = "error", ["message"] = message });
@@ -157,6 +216,8 @@ internal sealed class ReaderWindow
                 case "recoveryPut":
                 case "recoveryRemove":
                 case "recoveryGet": RecoveryMessage(m, cmd); break;
+                case "wznowStan": WorkState(m); break;
+                case "wznowGotowe": Restored((int)m["n"]!, (int)m["doc"]!); break;
                 case "settings": Lang.Set((string?)m["lang"] ?? ""); break;
                 case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
                 case "checkUpdate": _ = Updater.CheckAsync(Send, manual: true); break;
@@ -216,6 +277,8 @@ internal sealed class ReaderWindow
             ["fullscreen"] = true,
             ["saveFile"] = true,
         });
+        foreach (var d in Wznowienie.Waiting()) if (Wznowienie.Claim(d) is { } k) Restore(k); // przed plikiem z uruchomienia: on ma zostać na wierzchu
+        Wznowienie.Listen(SaveWork, () => { _saving = null; Wznowienie.Remove(_savedDir); _savedDir = null; }, CloseForUpdate);
         _ready = true;
         if (_startFile != null)
         {
