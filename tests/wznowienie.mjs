@@ -7,7 +7,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 
 const NAME = "PakerReader", from = path.resolve(process.argv[2]), win = process.platform === "win32";
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "paker-wznow-")), app = path.join(tmp, "app"), asks = path.join(tmp, "prosby"), home = path.join(tmp, "dane"), exe = path.join(app, NAME + (win ? ".exe" : ""));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "paker-wznow-")), app = path.join(tmp, "app"), asks = path.join(tmp, "prosby"), home = win ? path.join(process.env.LOCALAPPDATA, "Paker", "PDFReader") : path.join(tmp, "dane"), exe = path.join(app, NAME + (win ? ".exe" : ""));
 const sleep = n => new Promise(r => setTimeout(r, n));
 async function wait(f, what, ms = 60000) { for (const end = Date.now() + ms; ;) { let r; try { r = await f(); } catch { r = null; } if (r) return r; if (Date.now() > end) throw new Error("czas minął: " + what); await sleep(100); } }
 fs.cpSync(from, app, { recursive: true });
@@ -16,10 +16,10 @@ fs.appendFileSync(path.join(app, "web", "app.js"), `
 { const me = Math.random().toString(36).slice(2); let last = ""; const out = o => host.send({ cmd: "pref", key: "wynik-" + me, value: JSON.stringify(o) }); setTimeout(() => out({ n: 0 }), 1500);
   setInterval(async () => { try { const s = await (await fetch("krok.json?" + Math.random())).json(); if (String(s.n) === last || (s.for && s.for !== me)) return; last = String(s.n);
     try { out({ n: s.n, v: await eval("(async()=>{" + s.js + "})()") }); } catch (e) { out({ n: s.n, e: String(e) }); } } catch {} }, 150); }`);
-fs.mkdirSync(asks); fs.mkdirSync(home);
-const env = { ...process.env, PAKER_WZNOWIENIE: asks, XDG_CONFIG_HOME: home, LOCALAPPDATA: win ? home : process.env.LOCALAPPDATA }, find = (d, n) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name === n ? [path.join(d, n)] : e.isDirectory() && e.name !== "WebView" ? find(path.join(d, e.name), n) : []);
+fs.mkdirSync(asks); fs.mkdirSync(home, { recursive: true });
+const env = { ...process.env, PAKER_WZNOWIENIE: asks, XDG_CONFIG_HOME: home }, find = (d, n) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name === n ? [path.join(d, n)] : e.isDirectory() && e.name !== "WebView" ? find(path.join(d, e.name), n) : []);
 const prefs = () => { const f = find(home, "interface.json")[0]; return f ? JSON.parse(fs.readFileSync(f, "utf8")) : {}; }, kept = () => { const d = find(home, "Wznowienie")[0]; return d ? fs.readdirSync(d) : []; };
-const known = new Set(), procs = []; let n = 0;
+const known = new Set(Object.keys(prefs())), procs = []; let n = 0;
 function run(...a) { const p = spawn(exe, a, { env, stdio: "ignore" }); p.done = new Promise(r => p.on("exit", r)); p.on("exit", () => { p.dead = true; }); procs.push(p); return p; }
 /** Czeka na nowe okno i zwraca jego pilota. */
 async function page() { const id = await wait(() => Object.keys(prefs()).find(k => k.startsWith("wynik-") && !known.has(k)), "nowe okno"); known.add(id); const me = id.slice(6);
