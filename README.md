@@ -177,8 +177,8 @@ Program raz na dobę sprawdza, czy jest nowa wersja, i proponuje aktualizację j
 
 ## Jak to jest zbudowane
 
-- `web/` – wspólny interfejs (HTML/JS) na silniku [pdf.js](https://github.com/mozilla/pdf.js) (Mozilla, Apache 2.0)
-- `PakerReader/` – program na Windows i Linuxa (.NET 8 + [Photino](https://github.com/tryphotino/photino.NET): WebView2 / WebKitGTK)
+- `web/` – wspólny interfejs (HTML/JS)
+- `PakerReader/` – program na Windows i Linuxa (.NET 8, WebView2 / WebKitGTK)
 - `PakerReaderAndroid/` – aplikacja na Androida (.NET 8 for Android + WebView)
 - `installer/` – instalator Windows (NSIS), `packaging/linux/` – AppImage, .deb, tar.gz
 
@@ -187,7 +187,7 @@ Na Linuxie program korzysta z systemowej biblioteki WebKitGTK 4.1
 
 ## Licencja
 
-[GNU GPL v3](LICENSE.txt) – darmowy do każdego zastosowania, także w firmie, szkole i urzędzie. Nazwa i logo nie są objęte licencją – szczegóły w [NOTICE.md](NOTICE.md). Komponenty zewnętrzne: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+[GNU GPL v3](LICENSE.txt) – darmowy do każdego zastosowania, także w firmie, szkole i urzędzie. Nazwa i logo nie są objęte licencją – szczegóły w [NOTICE.md](NOTICE.md). [Składniki](THIRD-PARTY-NOTICES.txt).
 
 ## Standard
 
