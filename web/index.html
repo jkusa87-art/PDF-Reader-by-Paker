@@ -260,7 +260,6 @@
   <hr>
   <button data-act="recovery"><svg><use href="#i-save"/></svg><span data-l="recoveryTitle"></span></button>
   <button data-act="guide"><svg><use href="#i-help"/></svg><span data-l="howTo"></span></button>
-  <button data-act="settings"><svg><use href="#i-gear"/></svg><span data-l="settings"></span></button>
   <button data-act="about"><img src="img/logo.svg" alt=""><span data-l="about"></span></button>
 </div>
 
@@ -375,9 +374,9 @@
 <dialog id="dlgSettings" class="dlg">
   <form method="dialog">
     <h3 data-l="settings"></h3>
-    <label class="field"><span data-l="language"></span>
+    <label class="field" hidden><span data-l="language"></span>
       <select id="setLang"><option value="auto" data-l="langAuto"></option></select></label>
-    <label class="field"><span data-l="theme"></span>
+    <label class="field" hidden><span data-l="theme"></span>
       <select id="setTheme"><option value="auto" data-l="themeAuto"></option><option value="light" data-l="themeLight"></option><option value="dark" data-l="themeDark"></option></select></label>
     <label class="field"><span data-l="defaultZoom"></span>
       <select id="setZoom"><option value="auto" data-l="zoomAuto"></option><option value="page-width" data-l="zoomWidth"></option><option value="page-fit" data-l="zoomFit"></option><option value="1">100%</option></select></label>

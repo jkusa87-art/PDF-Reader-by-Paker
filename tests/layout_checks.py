@@ -155,7 +155,10 @@ def exercise_controls(ui, label, compact=True):
     ui.wait("!document.querySelector('dialog[open]')")
     ui.tap("#paker-settings")
     ui.wait("!!document.querySelector('#paker-set')")
-    assert ui.evaluate("document.querySelectorAll('#paker-set .ps-grid button').length===15 && document.querySelectorAll('#paker-set .ps-seg button').length===3")
+    assert ui.evaluate("document.querySelectorAll('#paker-set .ps-look').length===1 && document.querySelectorAll('#paker-set .ps-how').length===1 && !document.querySelector('#paker-set .ps-grid')")
+    ui.tap("#paker-set .ps-lang")
+    ui.wait("document.querySelectorAll('#paker-set .ps-grid button').length===15")
+    assert ui.evaluate("(()=>{const r=document.querySelector('#paker-set .ps-box').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})()")
     ui.escape()
     print(f"{label}: navigation, zoom, search, sidebar, annotation & signature, Paker controls passed",flush=True)
 

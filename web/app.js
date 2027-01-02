@@ -180,6 +180,7 @@ function howTo() {
   x.className = "icon"; x.title = t("close"); x.setAttribute("aria-label", t("close")); x.innerHTML = '<svg><use href="#i-close"/></svg>'; x.onclick = () => dlg.close();
   head.append(h, x); dlg.append(head, f); dlg.addEventListener("close", () => dlg.remove()); body.append(dlg); dlg.showModal();
 }
+window.PakerGuide = howTo; // pozycja w menu ustawień
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-go]");
   if (b) { e.preventDefault(); go(b.dataset.go); }
@@ -2321,6 +2322,7 @@ function showSettings() {
   $("setDefaultBtn").hidden = !hostInfo.canSetDefault;
   $("dlgSettings").showModal();
 }
+window.PakerMoreSettings = showSettings; // „Ustawienia programu” w menu pod kołem zębatym
 $("setTheme").onchange = e => { settings.theme = e.target.value; saveSettings(); applyTheme(); };
 $("setZoom").onchange = e => { settings.zoom = e.target.value; saveSettings(); };
 $("setRemember").onchange = e => { settings.remember = e.target.checked; saveSettings(); };

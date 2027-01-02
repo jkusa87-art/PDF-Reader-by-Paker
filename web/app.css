@@ -83,9 +83,8 @@ html.paker-bar body > #toolbar { padding-right: max(12px, env(safe-area-inset-ri
 #moreMenu { max-width: calc(100vw - 16px); min-width: min(230px, calc(100vw - 16px)); overflow-wrap: anywhere; }
 #moreMenu button { min-height: 40px; }
 #moreMenu button span { min-width: 0; }
-#paker-set .ps-seg { flex-wrap: wrap; }
-#paker-set, #paker-lang-pop { font-size: calc(14px * var(--ui-scale)) !important; }
-#paker-set .ps-box { max-width: calc(100vw - 24px); }
+#paker-set { font-size: calc(15px * var(--ui-scale)) !important; }
+#paker-lang-pop { font-size: calc(14px * var(--ui-scale)) !important; }
 #paker-lang-pop { max-width: calc(100vw - 8px); }
 #paker-set .ps-grid button { min-width: 0; overflow-wrap: anywhere; }
 
@@ -656,3 +655,4 @@ dialog.guide iframe{flex:1;min-height:0;width:100%;border:0}
 @media (min-width: 901px) {
   body:not(.vbar):has(#sidebar:not([hidden])) #toolOptions { left: calc(50% + 120px); max-width: calc(100vw - 260px); }
 }
+.field[hidden] { display: none; }
